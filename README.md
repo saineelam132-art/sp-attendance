@@ -4,9 +4,9 @@ A website for the **ISHRAE Student Chapter, Gayatri Vidya Parishad College of En
 
 Volunteers submit their event attendance once → a coordinator verifies it → the club issues correctly formatted, QR-verified On-Duty letters (personal, team-wise and section-wise). No more hand-written letters.
 
-> **Status: Phase 2 of 7 done** — public website, Supabase database, staff login, and admin pages for
-> events, teams, sessions, branches, Faculty Advisors, staff and settings.
-> The volunteer form and letters come in the next phases.
+> **Status: Phase 3 of 7 done** — public website, database, staff login, admin pages, and the
+> volunteer attendance form with live letter preview and confirmation email.
+> Verification, letters (PDF/Word/QR) and bulk download come in the next phases.
 
 ---
 
@@ -116,7 +116,43 @@ You should see "Success. No rows returned" each time.
 
 From now on, add everyone else from the website's **Staff** page — no more SQL needed.
 
-## 4. Using the staff area (`/admin`)
+### 3.5 Confirmation emails (Gmail) — optional but recommended
+Volunteers get an email with their reference number. We send it from a club Gmail account (free, ~500 emails/day).
+
+1. Sign in to the club Gmail account (create one, e.g. `ishrae.gvpce.chapter@gmail.com`).
+2. Turn on **2-Step Verification**: https://myaccount.google.com/security
+3. Create an **App Password**: https://myaccount.google.com/apppasswords → name it `website` → copy the 16-letter password.
+4. In `.env.local` set:
+   ```
+   SMTP_USER=ishrae.gvpce.chapter@gmail.com
+   SMTP_PASS=the16letterpassword
+   ```
+5. Restart `npm run dev`. Submit a test entry with your own email to check.
+
+If these are empty, the site still works; volunteers are simply asked to screenshot their reference number.
+
+## 4. The volunteer form (`/events/<event>/submit`)
+
+Shown only while the event's submission window is open. On one page the volunteer enters:
+name, roll number, branch → year → semester → section (sections come from the **Branches & advisors** page),
+email, phone, team, the **days worked** (date + Morning / Afternoon / Full Day / Custom times), an optional
+certificate (PDF/JPG/PNG ≤ 2 MB), and a confirmation tick.
+
+**Checks** (`src/lib/submission.ts` — the same rules run on the phone and on the server):
+- roll number matches the pattern in **Settings**; 10-digit Indian mobile number; valid email
+- dates must be inside the event's **volunteer work period**; Custom end time after start time
+- no two days may overlap (e.g. Full Day and Morning on the same date)
+- **one submission per roll number per event** — a second try is blocked and pointed to "Check status"
+
+**Live letter preview:** the right-hand side (below the form on phones) shows the personal letter
+updating as they type — FROM the volunteer, TO their section's Faculty Advisor, CC their branch HOD,
+with the days table and total (Morning/Afternoon = ½, Full Day = 1, Custom: under 4 h = ½, else 1).
+The wording lives in `src/lib/letters/personal.ts`.
+
+**After submitting:** a reference number like `ISH26-7KQ3PX`, status *Pending verification*, and an email.
+Certificates go to a **private** storage folder that only our server can read.
+
+## 5. Using the staff area (`/admin`)
 
 | Page | Who | What it does |
 |---|---|---|
@@ -137,7 +173,7 @@ The rules live inside the database (Row Level Security in `0001_init.sql`), so t
 - **Faculty:** can read everything, change nothing.
 - **Admins:** everything.
 
-## 5. Where things are (project map)
+## 6. Where things are (project map)
 
 ```
 supabase/
@@ -165,6 +201,11 @@ src/
     defaults.ts         Default teams and sessions for new events
     events.ts           Functions that fetch events (database, or sample data in demo mode)
     sample-data.ts      Made-up events used in demo mode
+    attendance.ts       Day counting (½ / 1), overlaps, date formats for letters
+    submission.ts       All volunteer form checks (used by phone AND server)
+    letters/personal.ts Wording of the personal On-Duty letter
+    email.ts            Sends email through Gmail
+    reference-no.ts     Makes reference numbers like ISH26-7KQ3PX
     auth.ts             "Who is logged in?" + requireStaff() / requireAdmin()
     activity.ts         Writes to the activity log
     db-mappers.ts       Converts database rows into the types above
@@ -179,7 +220,7 @@ src/
 - **Replace the logo or banner** → put your new file at `public/gvp-logo.png` or `public/gvp-banner.png` (same name).
 - **Change default teams or session timings** → `src/lib/defaults.ts`
 
-## 6. How the event logic works
+## 7. How the event logic works
 
 - **Status** (Upcoming / Ongoing / Completed / Closed) is chosen by an admin. "Closed" events appear under the *Completed* tab and accept no more submissions.
 - **Submission window**: the "Submit volunteer attendance" button only appears between the event's *opens at* and *closes at* times (India time).
@@ -187,7 +228,7 @@ src/
 - **Day counting** (used on letters): Morning = 0.5, Afternoon = 0.5, Full Day = 1. Custom times: under 4 hours = 0.5, 4 hours or more = 1. A coordinator can change it by hand.
 - **Privacy**: public pages only show *counts* of volunteers (and, later, names + teams on the optional Volunteer Wall). Roll numbers, phone numbers and emails are never shown publicly.
 
-## 7. Saving your work and merging into `main`
+## 8. Saving your work and merging into `main`
 
 Work happens on a separate **branch** so that `main` always stays working. After a phase is checked and you're happy with it, merge it into `main`:
 
@@ -214,11 +255,10 @@ git merge origin/claude/affectionate-volta-k251lp
 git push
 ```
 
-## 8. Coming next
+## 9. Coming next
 
 | Phase | What |
 |---|---|
-| 3 | Volunteer form, validation, duplicate check, live letter preview |
 | 4 | Coordinator dashboard, status tracking |
 | 5 | Letter templates, PDF/Word, QR verification |
 | 6 | Final approval, ZIP download, email, Excel export |

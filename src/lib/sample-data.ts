@@ -1,5 +1,5 @@
 import { DEFAULT_SESSIONS, DEFAULT_TEAM_NAMES } from "./defaults";
-import type { ClubEvent, Team } from "./types";
+import type { AppSettings, Branch, ClassSection, ClubEvent, Team } from "./types";
 
 /**
  * SAMPLE DATA — used only in DEMO MODE.
@@ -128,3 +128,29 @@ export const SAMPLE_EVENTS: ClubEvent[] = [
     showVolunteerWall: false,
   },
 ];
+
+/* ---------- Demo-mode lists for the volunteer form ---------- */
+
+
+export const SAMPLE_BRANCHES: Branch[] = [
+  ["MECH", "Mechanical Engineering", "Dr. B. Govinda Rao"],
+  ["MRB", "Mechanical Engineering (Robotics)", ""],
+  ["CSE", "Computer Science and Engineering", ""],
+  ["ECE", "Electronics and Communication Engineering", ""],
+  ["EEE", "Electrical and Electronics Engineering", ""],
+  ["CIVIL", "Civil Engineering", ""],
+].map(([code, name, hodName], i) => ({ id: `b-${code}`, code, name, hodName, sortOrder: i + 1, isActive: true }));
+
+export const SAMPLE_SECTIONS: ClassSection[] = SAMPLE_BRANCHES.flatMap((b) =>
+  [1, 2, 3, 4].flatMap((year) =>
+    ["1", "2"].map((section) => ({ id: `${b.id}-${year}-${section}`, branchId: b.id, year, section, facultyAdvisorName: "" })),
+  ),
+);
+
+export const SAMPLE_SETTINGS: AppSettings = {
+  chapterFacultyAdvisorName: "Dr. A. Shanmukh Sudhir",
+  chapterFacultyAdvisorTitle: "Faculty Advisor, ISHRAE Student Chapter",
+  teamLetterCcBranchId: "b-MECH",
+  rollNoPattern: "^[A-Z0-9]{10,12}$",
+  rollNoHint: "10–12 letters/digits, e.g. 323103210001",
+};
