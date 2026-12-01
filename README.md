@@ -4,9 +4,10 @@ A website for the **ISHRAE Student Chapter, Gayatri Vidya Parishad College of En
 
 Volunteers submit their event attendance once → a coordinator verifies it → the club issues correctly formatted, QR-verified On-Duty letters (personal, team-wise and section-wise). No more hand-written letters.
 
-> **Status: Phase 3 of 7 done** — public website, database, staff login, admin pages, and the
-> volunteer attendance form with live letter preview and confirmation email.
-> Verification, letters (PDF/Word/QR) and bulk download come in the next phases.
+> **Status: Phase 4 of 7 done** — public website, database, staff login, admin pages, volunteer form
+> with live letter preview, coordinator review (verify / reject / edit / bulk verify), admin approval,
+> and the volunteer status page with fix-and-resubmit.
+> Letters (PDF/Word/QR), bulk download and exports come in the next phases.
 
 ---
 
@@ -87,7 +88,10 @@ open the file in VS Code, copy everything, paste into the editor, click **Run**.
 
 1. `supabase/migrations/0001_init.sql` — tables and security rules
 2. `supabase/migrations/0002_storage.sql` — folders for posters and certificates
-3. `supabase/seed.sql` — sample events, branches, sections and made-up volunteers (optional, but useful for testing)
+3. `supabase/migrations/0003_review_rules.sql` — who may verify / approve (enforced by the database)
+4. `supabase/seed.sql` — sample events, branches, sections and made-up volunteers (optional, but useful for testing)
+
+> **Already set up an earlier phase?** Just run the migration files you haven't run yet (e.g. only `0003_review_rules.sql`). Never run `seed.sql` twice.
 
 You should see "Success. No rows returned" each time.
 
@@ -152,11 +156,18 @@ The wording lives in `src/lib/letters/personal.ts`.
 **After submitting:** a reference number like `ISH26-7KQ3PX`, status *Pending verification*, and an email.
 Certificates go to a **private** storage folder that only our server can read.
 
+### Checking status and fixing mistakes (`/check-status`)
+Volunteers enter their **roll number + reference number** (the link in the email fills both in). They see
+a timeline — Submitted → Verified → Approved → Letter issued — or, if rejected, the coordinator's reason.
+While the status is **Pending** or **Rejected** they can **edit and resubmit** (the roll number is locked);
+the status then goes back to Pending. Once verified, only staff can change it.
+
 ## 5. Using the staff area (`/admin`)
 
 | Page | Who | What it does |
 |---|---|---|
-| **Dashboard** | everyone | Each event with Pending / Verified / Approved / Rejected counts. Coordinators only see events they're assigned to. |
+| **Dashboard** | everyone | Each event with Pending / Verified / Approved / Rejected counts, and a **Review submissions** button. Coordinators only see events they're assigned to. |
+| **Review submissions** | coordinators, admins (faculty read-only) | Filter by status / team / date, search by name, roll no. or reference. **Verify** (one tap, or tick several → *Verify selected*), **Reject** with a reason the volunteer will see, **Undo**, **Edit** (including changing a day from ½ to 1 by hand), **View certificate**. Orange **warnings** flag dates outside the work period, overlapping times, and missing Faculty Advisor / HOD names. Admins also get **Approve** / *Approve selected* (final approval). |
 | **Events** | admin | Create / edit events: dates, **volunteer work period**, submission window, poster, **teams** (with the coordinator name + title printed as "FROM" on team letters), **sessions**, and which **coordinators** look after it. |
 | **Branches & advisors** | admin | Branch codes + HOD names, and Year + Section → Faculty Advisor. The volunteer form only offers sections listed here. |
 | **Staff** | admin | Add admins / coordinators / faculty with a temporary password, change roles, reset passwords, remove people. |
@@ -169,7 +180,9 @@ Certificates go to a **private** storage folder that only our server can read.
 The rules live inside the database (Row Level Security in `0001_init.sql`), so they apply even if someone finds the public key:
 
 - **Public visitors:** events, teams, sessions, branches, volunteer *counts*. Never roll numbers, phones or emails.
-- **Coordinators:** submissions of the events they are assigned to.
+- **Coordinators:** submissions of the events they are assigned to. They can verify, reject and edit — but
+  **only admins can give final approval**, and once approved only admins can change an entry
+  (`0003_review_rules.sql`). "Verified by" / "Approved by" are recorded automatically and can't be faked.
 - **Faculty:** can read everything, change nothing.
 - **Admins:** everything.
 
@@ -187,10 +200,11 @@ src/
     page.tsx            Home page            →  /
     events/page.tsx     Events list (tabs)   →  /events
     events/[slug]/      One event's page     →  /events/iot-in-modern-ac-2026
-    check-status/       Status tracker       (Phase 4)
     verify/             Letter QR check      (Phase 5)
     login/              Staff login
     admin/              Staff area: dashboard, events, branches, staff, settings, account
+    admin/review/       Coordinator review screen + edit a submission
+    check-status/       Volunteer status page + "edit my submission"
     layout.tsx          Header + footer around every page
     globals.css         THEME COLOURS live here
   components/         Re-usable pieces (header, footer, event card, buttons, badges, form fields)
@@ -203,6 +217,9 @@ src/
     sample-data.ts      Made-up events used in demo mode
     attendance.ts       Day counting (½ / 1), overlaps, date formats for letters
     submission.ts       All volunteer form checks (used by phone AND server)
+    submissions.ts      Submission shape + coordinator warnings
+    submissions-db.ts   Loading submissions (staff, and volunteer lookup by roll + ref)
+    volunteer-save.ts   Shared bits of "submit" and "edit": certificate, email
     letters/personal.ts Wording of the personal On-Duty letter
     email.ts            Sends email through Gmail
     reference-no.ts     Makes reference numbers like ISH26-7KQ3PX
@@ -259,7 +276,6 @@ git push
 
 | Phase | What |
 |---|---|
-| 4 | Coordinator dashboard, status tracking |
 | 5 | Letter templates, PDF/Word, QR verification |
-| 6 | Final approval, ZIP download, email, Excel export |
+| 6 | ZIP download of all letters, emailing letters, Excel export |
 | 7 | Polish, activity log, full deployment guide (Vercel) |

@@ -96,8 +96,14 @@ export default async function AdminDashboard(props: PageProps<"/admin">) {
                   <Stat label="Rejected" value={c.rejected} className="bg-flame-100 text-flame-800" />
                 </dl>
                 <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
+                  <Link
+                    href={`/admin/review/${e.id}`}
+                    className="inline-flex min-h-11 items-center rounded-full bg-flame-400 px-4 text-navy-950 hover:bg-flame-300"
+                  >
+                    {staff.role === "faculty" ? "View submissions" : `Review submissions${c.pending ? ` (${c.pending} pending)` : ""}`}
+                  </Link>
                   {staff.role === "admin" && (
-                    <Link href={`/admin/events/${e.id}`} className="inline-flex min-h-11 items-center text-ice-800 hover:underline">
+                    <Link href={`/admin/events/${e.id}`} className="inline-flex min-h-11 items-center px-2 text-ice-800 hover:underline">
                       Edit event
                     </Link>
                   )}
@@ -111,9 +117,6 @@ export default async function AdminDashboard(props: PageProps<"/admin">) {
         </ul>
       )}
 
-      <p className="rounded-xl border border-dashed border-navy-100 p-4 text-sm text-slate-600">
-        Coming in Phase 4: open an event here to verify, reject or edit each volunteer submission.
-      </p>
     </div>
   );
 }

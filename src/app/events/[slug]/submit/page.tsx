@@ -3,16 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/Container";
 import { getEventBySlug, isSubmissionOpen } from "@/lib/events";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, todayInIndia } from "@/lib/format";
 import { getFormReferenceData } from "@/lib/reference-data";
 import { SubmitForm } from "./SubmitForm";
 
 export const metadata: Metadata = { title: "Submit volunteer attendance" };
-
-/** Today's date in India, "YYYY-MM-DD" (the date printed on the letter preview). */
-function todayInIndia(): string {
-  return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
-}
 
 /** VOLUNTEER FORM PAGE — /events/<slug>/submit */
 export default async function SubmitAttendancePage(props: PageProps<"/events/[slug]/submit">) {

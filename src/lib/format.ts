@@ -85,3 +85,8 @@ export function toIstInputValue(iso: string): string {
 export function fromIstInputValue(local: string): string {
   return `${local}:00+05:30`;
 }
+
+/** Today's date in India, "YYYY-MM-DD" (used as the date printed on letters). */
+export function todayInIndia(): string {
+  return new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+}

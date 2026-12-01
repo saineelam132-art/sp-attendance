@@ -18,6 +18,7 @@ import { formatDay } from "@/lib/format";
 import { buildPersonalLetter } from "@/lib/letters/personal";
 import { cleanName, cleanRollNo, validateSubmission, type DayInput } from "@/lib/submission";
 import type { AppSettings, Branch, ClassSection, ClubEvent } from "@/lib/types";
+import { updateMySubmission } from "@/app/check-status/actions";
 import { submitAttendance, type SubmitResult } from "./actions";
 
 type DayRow = DayInput & { key: string };
@@ -31,40 +32,52 @@ function nextDay(day: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The form's text fields. */
+export type FormValues = {
+  fullName: string;
+  rollNo: string;
+  branchId: string;
+  year: string;
+  semester: string;
+  section: string;
+  email: string;
+  phone: string;
+  teamId: string;
+};
+
+/** Passed in when a volunteer is EDITING an existing submission. */
+export type EditMode = { referenceNo: string; values: FormValues; days: DayInput[] };
+
 export function SubmitForm({
   event,
   branches,
   sections,
   settings,
   today,
+  edit,
 }: {
   event: ClubEvent;
   branches: Branch[];
   sections: ClassSection[];
   settings: AppSettings;
   today: string;
+  edit?: EditMode;
 }) {
-  const [result, dispatch, pending] = useActionState(submitAttendance, initialResult as SubmitResult);
+  const [result, dispatch, pending] = useActionState(edit ? updateMySubmission : submitAttendance, initialResult as SubmitResult);
 
   // ---------------- Form state ----------------
-  const [f, setF] = useState({
-    fullName: "",
-    rollNo: "",
-    branchId: "",
-    year: "",
-    semester: "",
-    section: "",
-    email: "",
-    phone: "",
-    teamId: "",
-  });
+  const [f, setF] = useState<FormValues>(
+    edit?.values ?? { fullName: "", rollNo: "", branchId: "", year: "", semester: "", section: "", email: "", phone: "", teamId: "" },
+  );
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF((old) => ({ ...old, [key]: e.target.value }));
 
   // Start with one day: the event's first day, "Full Day" if that session exists.
   const defaultSession = event.sessions.find((s) => /full/i.test(s.label)) ?? event.sessions[0];
-  const [days, setDays] = useState<DayRow[]>([
-    { key: newKey(), date: event.startDate, sessionId: defaultSession?.id ?? "", startTime: "", endTime: "" },
-  ]);
+  const [days, setDays] = useState<DayRow[]>(() =>
+    edit
+      ? edit.days.map((d) => ({ ...d, key: newKey() }))
+      : [{ key: newKey(), date: event.startDate, sessionId: defaultSession?.id ?? "", startTime: "", endTime: "" }],
+  );
   const updateDay = (key: string, patch: Partial<DayRow>) => setDays((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   const [confirmed, setConfirmed] = useState(false);
@@ -105,6 +118,7 @@ export function SubmitForm({
         hodName: branch?.hodName ?? "",
         days: previewDays,
         issueDate: today,
+        referenceNo: edit?.referenceNo,
       });
 
   // ---------------- Submit ----------------
@@ -128,8 +142,10 @@ export function SubmitForm({
         <p className="text-4xl" aria-hidden="true">
           ✅
         </p>
-        <h2 className="mt-2 text-2xl font-bold text-navy-900">Thank you for volunteering!</h2>
-        <p className="mt-2 text-slate-700">Your attendance is now waiting for a coordinator to verify it.</p>
+        <h2 className="mt-2 text-2xl font-bold text-navy-900">{edit ? "Changes saved!" : "Thank you for volunteering!"}</h2>
+        <p className="mt-2 text-slate-700">
+          {edit ? "Your submission is back in the queue for a coordinator to verify." : "Your attendance is now waiting for a coordinator to verify it."}
+        </p>
         <p className="mt-6 text-sm font-semibold text-slate-600 uppercase">Your reference number</p>
         <p className="mt-1 font-mono text-3xl font-bold tracking-wider text-navy-900">{result.referenceNo}</p>
         <button
@@ -143,10 +159,12 @@ export function SubmitForm({
           {result.emailSent
             ? `We've emailed it to ${result.email}.`
             : "Please save this number (take a screenshot) — you'll need it with your roll number to check your status."}
-          {result.message !== "Submitted!" && <span className="block">{result.message.replace("Submitted! ", "")}</span>}
+          {result.message.includes("(") && <span className="block">{result.message.slice(result.message.indexOf("("))}</span>}
         </p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/check-status" className="inline-flex min-h-11 items-center justify-center rounded-full bg-flame-400 px-5 font-semibold text-navy-950 hover:bg-flame-300">
+          <Link
+            href={`/check-status?roll=${encodeURIComponent(f.rollNo)}&ref=${encodeURIComponent(result.referenceNo)}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-flame-400 px-5 font-semibold text-navy-950 hover:bg-flame-300">
             Check my status
           </Link>
           <Link href={`/events/${event.slug}`} className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-navy-900 px-5 font-semibold text-navy-900 hover:bg-white">
@@ -164,6 +182,12 @@ export function SubmitForm({
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
         <input type="hidden" name="eventSlug" value={event.slug} />
+        {edit && (
+          <>
+            <input type="hidden" name="referenceNo" value={edit.referenceNo} />
+            <input type="hidden" name="originalRollNo" value={edit.values.rollNo} />
+          </>
+        )}
         {/* Spam trap: hidden from people, robots fill it in */}
         <div className="hidden" aria-hidden="true">
           <label>
@@ -186,6 +210,7 @@ export function SubmitForm({
               name="rollNo"
               value={f.rollNo}
               onChange={(e) => setF((o) => ({ ...o, rollNo: e.target.value.toUpperCase() }))}
+              readOnly={Boolean(edit)} // the roll number can't change when editing
               autoCapitalize="characters"
               autoComplete="off"
               className={`${inputClass} uppercase`}
@@ -382,7 +407,7 @@ export function SubmitForm({
             disabled={pending}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-flame-400 px-6 text-lg font-bold text-navy-950 hover:bg-flame-300 disabled:opacity-60"
           >
-            {pending ? "Submitting…" : "Submit attendance"}
+            {pending ? "Saving…" : edit ? "Save and resubmit" : "Submit attendance"}
           </button>
         </div>
       </form>
