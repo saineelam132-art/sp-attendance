@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventStatusBadge } from "@/components/StatusBadge";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffCanSeeEvent } from "@/lib/auth";
 import { getEventById } from "@/lib/events";
 import { formatDateRange, formatDay } from "@/lib/format";
 import { getFormReferenceData } from "@/lib/reference-data";
 import { getEventSubmissions } from "@/lib/submissions-db";
 import { submissionWarnings } from "@/lib/submissions";
-import { createClient } from "@/lib/supabase/server";
 import { ReviewTable } from "../ReviewTable";
 
 export const metadata: Metadata = { title: "Review submissions" };
@@ -23,16 +22,7 @@ export default async function ReviewPage(props: PageProps<"/admin/review/[eventI
   if (!event) notFound();
 
   // Coordinators may only open events they're assigned to.
-  if (staff.role === "coordinator") {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("event_coordinators")
-      .select("event_id")
-      .eq("event_id", eventId)
-      .eq("profile_id", staff.id)
-      .maybeSingle();
-    if (!data) notFound();
-  }
+  if (!(await staffCanSeeEvent(staff, eventId))) notFound();
 
   const [submissions, { sections }] = await Promise.all([getEventSubmissions(eventId), getFormReferenceData()]);
   const warnings = Object.fromEntries(submissions.map((s) => [s.id, submissionWarnings(s, event, sections)]));

@@ -7,19 +7,23 @@
 import { createContext, startTransition, useActionState, useContext } from "react";
 import { FormMessage, SubmitButton, useActionForm } from "@/components/ui/form";
 import { initialResult } from "@/lib/action-result";
-import { issueLetters, uploadTeamSignature } from "./actions";
+import { letterTask, uploadTeamSignature } from "./actions";
 
-type Run = (what: string, target: string) => void;
+/** task = issue | email | approve; fields = extra form fields (arrays become repeated fields). */
+type Run = (task: string, fields: Record<string, string | string[]>) => void;
 const IssueContext = createContext<{ run: Run; pending: boolean } | null>(null);
 
 /** Wrap the page in this so every IssueButton shares one message box. */
 export function IssueProvider({ eventId, children }: { eventId: string; children: React.ReactNode }) {
-  const [result, dispatch, pending] = useActionState(issueLetters, initialResult);
-  const run: Run = (what, target) => {
+  const [result, dispatch, pending] = useActionState(letterTask, initialResult);
+  const run: Run = (task, fields) => {
     const fd = new FormData();
     fd.set("eventId", eventId);
-    fd.set("what", what);
-    fd.set("target", target);
+    fd.set("task", task);
+    for (const [k, v] of Object.entries(fields)) {
+      if (Array.isArray(v)) v.forEach((x) => fd.append(k, x));
+      else fd.set(k, v);
+    }
     startTransition(() => dispatch(fd));
   };
   return (
@@ -29,7 +33,7 @@ export function IssueProvider({ eventId, children }: { eventId: string; children
       </div>
       {pending && (
         <p role="status" className="rounded-lg bg-ice-50 p-3 text-sm text-ice-800">
-          Making letters… this can take a few seconds.
+          Working… making letters or sending emails can take a little while.
         </p>
       )}
       {children}
@@ -37,17 +41,22 @@ export function IssueProvider({ eventId, children }: { eventId: string; children
   );
 }
 
+/** A button that runs one task: issue (what + target), email (target) or approve (ids). */
 export function IssueButton({
-  what,
-  target,
+  task = "issue",
+  what = "",
+  target = "",
+  ids,
   children,
   tone = "primary",
   confirmText,
 }: {
-  what: string;
-  target: string;
+  task?: "issue" | "email" | "approve";
+  what?: string;
+  target?: string;
+  ids?: string[];
   children: React.ReactNode;
-  tone?: "primary" | "plain";
+  tone?: "primary" | "plain" | "navy";
   confirmText?: string;
 }) {
   const ctx = useContext(IssueContext)!;
@@ -56,10 +65,14 @@ export function IssueButton({
       type="button"
       disabled={ctx.pending}
       onClick={() => {
-        if (!confirmText || confirm(confirmText)) ctx.run(what, target);
+        if (!confirmText || confirm(confirmText)) ctx.run(task, { what, target, ...(ids ? { ids } : {}) });
       }}
       className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold disabled:opacity-50 ${
-        tone === "primary" ? "bg-flame-400 text-navy-950 hover:bg-flame-300" : "text-ice-800 hover:bg-ice-50"
+        tone === "primary"
+          ? "bg-flame-400 text-navy-950 hover:bg-flame-300"
+          : tone === "navy"
+            ? "bg-navy-900 text-white hover:bg-navy-800"
+            : "text-ice-800 hover:bg-ice-50"
       }`}
     >
       {children}

@@ -130,6 +130,7 @@ function LetterPdf({ doc, assets }: { doc: LetterDoc; assets: LetterAssets }) {
             <Image src={{ data: assets.qr, format: "png" }} style={s.qr} />
             <View style={{ flex: 1 }}>
               {doc.verifiedBy ? <Text>{doc.verifiedBy}</Text> : null}
+              {doc.approvalNote ? <Text style={{ marginTop: 2, fontFamily: "Times-Bold", color: "#14532d" }}>{doc.approvalNote}</Text> : null}
               <Text style={{ marginTop: 2 }}>Ref. No.: {doc.referenceNo}</Text>
               <Text style={{ marginTop: 2 }}>Scan the QR code or visit {assets.verifyUrl} to check this letter is genuine.</Text>
             </View>

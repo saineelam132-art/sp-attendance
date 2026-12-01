@@ -46,3 +46,19 @@ export async function requireAdmin(): Promise<ActiveStaff> {
   if (staff.role !== "admin") redirect("/admin?error=admins-only");
   return staff;
 }
+
+/**
+ * May this staff member work with this event's submissions and letters?
+ * Admins and faculty: every event. Coordinators: only events they're assigned to.
+ */
+export async function staffCanSeeEvent(staff: ActiveStaff, eventId: string): Promise<boolean> {
+  if (staff.role === "admin" || staff.role === "faculty") return true;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("event_coordinators")
+    .select("event_id")
+    .eq("event_id", eventId)
+    .eq("profile_id", staff.id)
+    .maybeSingle();
+  return Boolean(data);
+}

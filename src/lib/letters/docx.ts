@@ -116,6 +116,7 @@ export async function renderLetterDocx(doc: LetterDoc, assets: LetterAssets): Pr
             children: [new ImageRun({ type: "png", data: assets.qr, transformation: { width: 70, height: 70 } })],
           }),
           ...(doc.verifiedBy ? [new Paragraph({ children: [text(doc.verifiedBy, { size: 18 })] })] : []),
+          ...(doc.approvalNote ? [new Paragraph({ children: [text(doc.approvalNote, { size: 18, bold: true })] })] : []),
           new Paragraph({ children: [text(`Ref. No.: ${doc.referenceNo}`, { size: 18 })] }),
           new Paragraph({ children: [text(`Scan the QR code or visit ${assets.verifyUrl} to check this letter is genuine.`, { size: 18 })] }),
         ],

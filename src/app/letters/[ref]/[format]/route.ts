@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loadLetterAssets } from "@/lib/letters/assets";
-import { renderLetterDocx } from "@/lib/letters/docx";
+import { CONTENT_TYPES, renderLetterFile } from "@/lib/letters/files";
 import { findLetterByRef } from "@/lib/letters/issued";
-import { renderLetterPdf } from "@/lib/letters/pdf";
 import { findSubmissionForVolunteer } from "@/lib/submissions-db";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,26 +31,12 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/letters/[ref]/[f
   }
   if (!allowed) return new NextResponse("You don't have access to this letter.", { status: 403 });
 
-  // --- render the frozen copy ---
-  const assets = await loadLetterAssets(letter.content);
-  const safeTitle = letter.title.replace(/[^A-Za-z0-9 .-]+/g, " ").replace(/\s+/g, "-").replace(/^-|-$/g, "");
-  const filename = `${letter.referenceNo}-${safeTitle}`.slice(0, 120);
-
-  if (format === "pdf") {
-    const pdf = await renderLetterPdf(letter.content, assets);
-    return new NextResponse(new Uint8Array(pdf), {
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `inline; filename="${filename}.pdf"`,
-        "Cache-Control": "private, no-store",
-      },
-    });
-  }
-  const docx = await renderLetterDocx(letter.content, assets);
-  return new NextResponse(new Uint8Array(docx), {
+  const file = await renderLetterFile(letter, format);
+  return new NextResponse(new Uint8Array(file.data), {
     headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": `attachment; filename="${filename}.docx"`,
+      "Content-Type": CONTENT_TYPES[format],
+      // PDFs open in the browser; Word files download.
+      "Content-Disposition": `${format === "pdf" ? "inline" : "attachment"}; filename="${file.filename}"`,
       "Cache-Control": "private, no-store",
     },
   });

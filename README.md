@@ -4,10 +4,10 @@ A website for the **ISHRAE Student Chapter, Gayatri Vidya Parishad College of En
 
 Volunteers submit their event attendance once → a coordinator verifies it → the club issues correctly formatted, QR-verified On-Duty letters (personal, team-wise and section-wise). No more hand-written letters.
 
-> **Status: Phase 5 of 7 done** — public website, database, staff login, admin pages, volunteer form
-> with live letter preview, coordinator review and admin approval, volunteer status page, and **letters**:
-> editable templates, personal / team / section-wise letters as PDF and Word, QR verification.
-> One-click ZIP download, emailing letters and Excel export come in Phase 6.
+> **Status: Phase 6 of 7 done** — everything in the brief works end to end: volunteer form with live
+> preview, coordinator review, admin approval, letters (PDF / Word / QR), one-click ZIP, emailing letters,
+> Excel/CSV export, Faculty Advisor digital approval and the activity log.
+> Phase 7 = final polish, accessibility pass and going live on Vercel.
 
 ---
 
@@ -90,9 +90,10 @@ open the file in VS Code, copy everything, paste into the editor, click **Run**.
 2. `supabase/migrations/0002_storage.sql` — folders for posters and certificates
 3. `supabase/migrations/0003_review_rules.sql` — who may verify / approve (enforced by the database)
 4. `supabase/migrations/0004_letters.sql` — letter templates, issued letters, signature images
-5. `supabase/seed.sql` — sample events, branches, sections and made-up volunteers (optional, but useful for testing)
+5. `supabase/migrations/0005_delivery_and_approval.sql` — emailing letters, Faculty Advisor approval
+6. `supabase/seed.sql` — sample events, branches, sections and made-up volunteers (optional, but useful for testing)
 
-> **Already set up an earlier phase?** Just run the migration files you haven't run yet (e.g. only `0004_letters.sql`). Never run `seed.sql` twice.
+> **Already set up an earlier phase?** Just run the migration files you haven't run yet (e.g. only `0005_delivery_and_approval.sql`). Never run `seed.sql` twice.
 
 You should see "Success. No rows returned" each time.
 
@@ -190,6 +191,17 @@ blocks. Already-issued letters never change; new letters use the saved wording.
 
 Coordinators (their events) and faculty can open the Letters page and download, but only admins issue.
 
+### Downloading, emailing and exporting (Letters page → "Download everything")
+- **All letters (PDF, ZIP)** / **(Word, ZIP)** — every current letter in three folders: Personal, Team, Section-wise.
+- **Volunteer list (Excel)** — sheets *Volunteers* (one row each, with contacts, dates, status, letter no.), *Days* (one row per day) and *Summary* (per team). **CSV** for Google Sheets.
+- **Email N letters to volunteers** — sends each volunteer their personal letter as a PDF attachment (only the ones not sent yet; **Email again** for one person). Needs the Gmail settings in section 3.5. Gmail allows about 500 emails a day.
+
+### Faculty Advisor digital approval (optional)
+Give a Faculty Advisor a **Faculty** account (Staff page). On an event's Letters page they can **Approve** one
+letter or **Approve all**. The approval line — *"Digitally approved by <name>, Faculty Advisor, on <date>"* —
+then appears on the PDF / Word file and on the QR check page. Faculty can't change anything else.
+Re-issuing a letter creates a new one that needs approving again.
+
 ### Checking a letter — `/verify`
 Scanning the QR opens `/verify/<reference>`, which shows **"This letter is genuine"** with the event, dates and
 names (never roll numbers, phones or emails), **"Replaced by a newer letter"**, or **"Not found"**.
@@ -211,6 +223,7 @@ page carries their roll number + reference number). Team and section letters are
 | **Branches & advisors** | admin | Branch codes + HOD names, and Year + Section → Faculty Advisor. The volunteer form only offers sections listed here. |
 | **Staff** | admin | Add admins / coordinators / faculty with a temporary password, change roles, reset passwords, remove people. |
 | **Letter templates** | admin | Wording of personal / team / section letters, default or per event, with live preview. |
+| **Activity log** | admin | Who verified / rejected / approved / edited / issued / emailed what, and when. Filter by area, search by name or words. |
 | **Settings** | admin | Chapter Faculty Advisor (team letters go TO them), which HOD is CC'd on team letters, the President (signs section letters), signature images, and the roll-number rule (with a live tester). |
 | **My account** | everyone | Change your own password. |
 
@@ -247,6 +260,9 @@ src/
     check-status/       Volunteer status page + "edit my submission"
     admin/letters/      Letter templates editor + each event's Letters page
     letters/[ref]/[format]/  Download a letter as PDF or Word
+    admin/letters/[eventId]/zip/  ZIP of all an event's letters
+    admin/export/[eventId]/       Excel / CSV export
+    admin/activity/      Activity log
     verify/             Public letter check (QR code target)
     layout.tsx          Header + footer around every page
     globals.css         THEME COLOURS live here
@@ -321,5 +337,4 @@ git push
 | Phase | What |
 |---|---|
 | 5 | Letter templates, PDF/Word, QR verification |
-| 6 | ZIP download of all letters, emailing letters, Excel export |
 | 7 | Polish, activity log, full deployment guide (Vercel) |

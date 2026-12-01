@@ -3,11 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SubmissionStatusBadge } from "@/components/StatusBadge";
 import { formatDays, yearLabel } from "@/lib/attendance";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffCanSeeEvent } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { getEventLetters, type IssuedLetter } from "@/lib/letters/issued";
 import { loadEventLetterContext, sectionGroups } from "@/lib/letters/issue";
-import { createClient } from "@/lib/supabase/server";
 import { IssueButton, IssueProvider, TeamSignatureForm } from "./LetterButtons";
 
 export const metadata: Metadata = { title: "Letters" };
@@ -21,15 +20,8 @@ export default async function EventLettersPage(props: PageProps<"/admin/letters/
   const { eventId } = await props.params;
   if (!/^[0-9a-f-]{36}$/i.test(eventId)) notFound();
 
-  if (staff.role === "coordinator") {
-    const { data } = await (await createClient())
-      .from("event_coordinators")
-      .select("event_id")
-      .eq("event_id", eventId)
-      .eq("profile_id", staff.id)
-      .maybeSingle();
-    if (!data) notFound();
-  }
+  // Coordinators may only open events they're assigned to.
+  if (!(await staffCanSeeEvent(staff, eventId))) notFound();
 
   const ctx = await loadEventLetterContext(eventId);
   if (!ctx) notFound();
@@ -42,6 +34,9 @@ export default async function EventLettersPage(props: PageProps<"/admin/letters/
   const sectionLetter = (g: (typeof groups)[number]) =>
     letters.find((l) => l.kind === "section" && l.branchId === g.branchId && l.year === g.year && l.section === g.section);
   const withoutLetter = ctx.ready.filter((s) => !personalBySub.has(s.id)).length;
+  const unsent = letters.filter((l) => l.kind === "personal" && !l.emailedAt).length;
+  const unapproved = letters.filter((l) => !l.facultyApproval).map((l) => l.id);
+  const isFaculty = staff.role === "faculty";
 
   return (
     <div className="space-y-8">
@@ -64,6 +59,39 @@ export default async function EventLettersPage(props: PageProps<"/admin/letters/
       </div>
 
       <IssueProvider eventId={eventId}>
+        {/* ---------------- Downloads & exports ---------------- */}
+        <div className="flex flex-wrap gap-2 rounded-2xl border border-navy-100 bg-ice-50 p-4">
+          <p className="w-full text-sm font-semibold text-navy-900">Download everything</p>
+          {letters.length > 0 ? (
+            <>
+              <a href={`/admin/letters/${eventId}/zip?format=pdf`} className="inline-flex min-h-11 items-center rounded-full bg-navy-900 px-4 text-sm font-semibold text-white hover:bg-navy-800">
+                All letters (PDF, ZIP)
+              </a>
+              <a href={`/admin/letters/${eventId}/zip?format=docx`} className="inline-flex min-h-11 items-center rounded-full border-2 border-navy-900 px-4 text-sm font-semibold text-navy-900 hover:bg-white">
+                All letters (Word, ZIP)
+              </a>
+            </>
+          ) : (
+            <span className="text-sm text-slate-600">No letters issued yet.</span>
+          )}
+          <a href={`/admin/export/${eventId}?format=xlsx`} className="inline-flex min-h-11 items-center rounded-full border-2 border-navy-900 px-4 text-sm font-semibold text-navy-900 hover:bg-white">
+            Volunteer list (Excel)
+          </a>
+          <a href={`/admin/export/${eventId}?format=csv`} className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-ice-800 hover:bg-white">
+            CSV
+          </a>
+          {isAdmin && unsent > 0 && (
+            <IssueButton task="email" target="unsent" tone="primary" confirmText={`Email ${unsent} volunteer(s) their personal letter as a PDF?`}>
+              Email {unsent} letter{unsent === 1 ? "" : "s"} to volunteers
+            </IssueButton>
+          )}
+          {isFaculty && unapproved.length > 0 && (
+            <IssueButton task="approve" ids={unapproved} tone="primary" confirmText={`Digitally approve all ${unapproved.length} letter(s)? Your name will appear on them.`}>
+              Approve all {unapproved.length} letters
+            </IssueButton>
+          )}
+        </div>
+
         {isAdmin && ctx.ready.length > 0 && (
           <div className="rounded-2xl border border-flame-300 bg-flame-50 p-4">
             <p className="font-semibold text-navy-900">One click: personal letters for everyone who doesn&apos;t have one yet, plus fresh team and section letters.</p>
@@ -96,6 +124,21 @@ export default async function EventLettersPage(props: PageProps<"/admin/letters/
                   <div className="flex flex-wrap items-center gap-2">
                     <SubmissionStatusBadge status={s.status} />
                     {l && <Downloads letter={l} />}
+                    {l && (
+                      <span className="text-xs text-slate-600">
+                        {l.emailedAt ? `Emailed ${formatDateTime(l.emailedAt)}` : "Not emailed"}
+                      </span>
+                    )}
+                    {isAdmin && l && (
+                      <IssueButton task="email" target={l.id} tone="plain">
+                        {l.emailedAt ? "Email again" : "Email"}
+                      </IssueButton>
+                    )}
+                    {isFaculty && l && !l.facultyApproval && (
+                      <IssueButton task="approve" ids={[l.id]} tone="navy">
+                        Approve
+                      </IssueButton>
+                    )}
                     {isAdmin && (
                       <IssueButton what="personal" target={s.id} tone="plain" confirmText={l ? "Re-issue this letter? The old QR code will say it was replaced." : undefined}>
                         {l ? "Re-issue" : "Issue"}
@@ -126,6 +169,11 @@ export default async function EventLettersPage(props: PageProps<"/admin/letters/
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {l && <Downloads letter={l} />}
+                      {isFaculty && l && !l.facultyApproval && (
+                        <IssueButton task="approve" ids={[l.id]} tone="navy">
+                          Approve
+                        </IssueButton>
+                      )}
                       {isAdmin && count > 0 && (
                         <IssueButton what="team" target={t.id} tone={l ? "plain" : "primary"}>
                           {l ? "Re-issue" : "Issue team letter"}
@@ -156,6 +204,11 @@ export default async function EventLettersPage(props: PageProps<"/admin/letters/
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {l && <Downloads letter={l} />}
+                    {isFaculty && l && !l.facultyApproval && (
+                      <IssueButton task="approve" ids={[l.id]} tone="navy">
+                        Approve
+                      </IssueButton>
+                    )}
                     {isAdmin && (
                       <IssueButton what="section" target={g.key} tone={l ? "plain" : "primary"}>
                         {l ? "Re-issue" : "Issue section letter"}
@@ -196,6 +249,11 @@ function Downloads({ letter }: { letter: IssuedLetter }) {
       <span className="text-slate-500" title={`Issued ${formatDateTime(letter.issuedAt)} by ${letter.issuedByName}`}>
         {letter.referenceNo}
       </span>
+      {letter.facultyApproval && (
+        <span className="rounded-full bg-green-100 px-2 py-0.5 font-semibold text-green-800" title={`Approved ${formatDateTime(letter.facultyApproval.at)}`}>
+          ✓ Approved by {letter.facultyApproval.name}
+        </span>
+      )}
       <a href={`/letters/${letter.referenceNo}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-9 items-center rounded-full bg-navy-900 px-3 font-semibold text-white hover:bg-navy-800">
         PDF
       </a>

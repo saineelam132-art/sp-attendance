@@ -12,12 +12,14 @@ const LINKS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: "/admin/branches", label: "Branches & advisors", adminOnly: true },
   { href: "/admin/staff", label: "Staff", adminOnly: true },
   { href: "/admin/settings", label: "Settings", adminOnly: true },
+  { href: "/admin/activity", label: "Activity log", adminOnly: true },
   { href: "/admin/account", label: "My account" },
 ];
 
 export function AdminNav({ role }: { role: StaffRole }) {
   const pathname = usePathname();
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  const isActive = (href: string) =>
+    href === "/admin" ? pathname === "/admin" : href === "/admin/letters" ? pathname === href : pathname.startsWith(href);
 
   return (
     <nav aria-label="Staff" className="-mx-4 overflow-x-auto px-4">

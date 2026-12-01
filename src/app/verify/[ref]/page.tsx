@@ -70,6 +70,9 @@ export default async function VerifyLetterPage(props: PageProps<"/verify/[ref]">
               {typeof s.class === "string" && <Item label="Class" value={s.class} />}
               {typeof s.team === "string" && <Item label="Team" value={s.team} />}
               {typeof s.dates === "string" && <Item label="Dates" value={`${s.dates} (${String(s.totalDays)} day(s))`} />}
+              {letter.facultyApproval && (
+                <Item label="Digitally approved by" value={`${letter.facultyApproval.name}, Faculty Advisor — ${formatDateTime(letter.facultyApproval.at)}`} />
+              )}
             </dl>
             {volunteers.length > 0 && (
               <div>

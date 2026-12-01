@@ -22,6 +22,10 @@ export interface IssuedLetter {
   replacedByRef: string | null;
   issuedAt: string;
   issuedByName: string;
+  emailedAt: string | null;
+  emailedTo: string | null;
+  /** Digital approval by a Faculty Advisor account (or null). */
+  facultyApproval: { name: string; at: string } | null;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- database rows arrive untyped */
@@ -43,6 +47,9 @@ function toIssued(row: any): IssuedLetter {
     replacedByRef: row.replacement?.reference_no ?? null,
     issuedAt: row.issued_at,
     issuedByName: row.issued_by_name,
+    emailedAt: row.emailed_at ?? null,
+    emailedTo: row.emailed_to ?? null,
+    facultyApproval: row.faculty_approved_at ? { name: row.faculty_approved_name ?? "", at: row.faculty_approved_at } : null,
   };
 }
 
@@ -74,4 +81,17 @@ export async function getCurrentPersonalLetter(submissionId: string): Promise<Is
     .eq("is_current", true)
     .maybeSingle();
   return data ? toIssued(data) : null;
+}
+
+/**
+ * The letter ready to draw: its frozen content, plus the Faculty Advisor's
+ * digital approval line if it has been approved since issuing.
+ */
+export function letterForRendering(letter: IssuedLetter) {
+  if (!letter.facultyApproval) return letter.content;
+  const when = new Date(letter.facultyApproval.at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  return {
+    ...letter.content,
+    approvalNote: `Digitally approved by ${letter.facultyApproval.name}, Faculty Advisor, on ${when}.`,
+  };
 }

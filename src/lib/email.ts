@@ -11,17 +11,34 @@ import nodemailer from "nodemailer";
  */
 export const isEmailConfigured = Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
 
+// One shared connection ("pool"), reused for a batch of emails — gentler on Gmail's limits.
+let cached: ReturnType<typeof nodemailer.createTransport> | null = null;
 function transport() {
-  return nodemailer.createTransport({
+  cached ??= nodemailer.createTransport({
+    pool: true,
+    maxConnections: 2,
     host: process.env.SMTP_HOST || "smtp.gmail.com",
     port: Number(process.env.SMTP_PORT || 465),
     secure: Number(process.env.SMTP_PORT || 465) === 465, // 465 = encrypted connection
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
   });
+  return cached;
 }
 
-/** Sends one email. Returns true if it was sent. Never throws. */
-export async function sendEmail(to: string, subject: string, text: string, html: string): Promise<boolean> {
+export interface Attachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+}
+
+/** Sends one email (optionally with files attached). Returns true if it was sent. Never throws. */
+export async function sendEmail(
+  to: string,
+  subject: string,
+  text: string,
+  html: string,
+  attachments: Attachment[] = [],
+): Promise<boolean> {
   if (!isEmailConfigured) return false;
   try {
     await transport().sendMail({
@@ -30,6 +47,7 @@ export async function sendEmail(to: string, subject: string, text: string, html:
       subject,
       text,
       html,
+      attachments,
     });
     return true;
   } catch (err) {

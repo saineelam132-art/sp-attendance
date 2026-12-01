@@ -52,6 +52,8 @@ export interface LetterDoc {
   signatures: SignatureBlock[];
   /** Personal letters: "Verified by: …" printed next to the QR code. */
   verifiedBy?: string;
+  /** Added when drawing (not saved): "Digitally approved by … on …". */
+  approvalNote?: string;
 }
 
 /** The editable wording of one kind of letter. */
