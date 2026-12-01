@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/*
+ * THEME COLOURS
+ * -------------
+ * Change a colour here and it changes everywhere on the site.
+ * Use them in class names like: bg-navy-900, text-ice-600, bg-flame-400.
+ *
+ *   navy  = primary (dark blue)
+ *   ice   = secondary (sky blue) — "cool air" feel
+ *   flame = accent (light orange) — buttons and highlights
+ */
+@theme {
+  --color-navy-50: #eef3fa;
+  --color-navy-100: #d6e2f2;
+  --color-navy-700: #1d4477;
+  --color-navy-800: #13315c;
+  --color-navy-900: #0b2545;
+  --color-navy-950: #071a33;
+
+  --color-ice-50: #f0f8ff;
+  --color-ice-100: #dff0fc;
+  --color-ice-200: #b9e0f8;
+  --color-ice-400: #5fb4ea;
+  --color-ice-500: #2f97da;
+  --color-ice-600: #1f7bb8;
+  --color-ice-800: #0f4f7a;
+
+  --color-flame-50: #fff7ed;
+  --color-flame-100: #ffedd8;
+  --color-flame-300: #fdc48a;
+  --color-flame-400: #fba95a;
+  --color-flame-500: #f58f2a;
+  --color-flame-700: #b45a0a;
+  --color-flame-800: #8a4307;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* The site uses a light theme only (white / very light background). */
+html {
+  color-scheme: light;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-navy-950);
+}
+
+/* A clear, thick focus ring for keyboard users (accessibility). */
+:focus-visible {
+  outline: 3px solid var(--color-ice-500);
+  outline-offset: 2px;
+}

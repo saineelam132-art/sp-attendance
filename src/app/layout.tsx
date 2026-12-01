@@ -1,0 +1,47 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SITE } from "@/lib/site";
+import "./globals.css";
+
+/**
+ * ROOT LAYOUT — wraps every page with the header and footer.
+ */
+
+// "Inter" font, downloaded at build time and served from our own site.
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: {
+    default: `${SITE.chapterName} — GVPCE`,
+    template: `%s · ${SITE.chapterName}, GVPCE`,
+  },
+  description: SITE.tagline,
+  icons: { icon: SITE.logoPath },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b2545",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en-IN" className={`${inter.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col font-sans">
+        {/* Lets keyboard users jump straight past the menu */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2"
+        >
+          Skip to content
+        </a>
+        <SiteHeader />
+        <main id="main" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter />
+      </body>
+    </html>
+  );
+}

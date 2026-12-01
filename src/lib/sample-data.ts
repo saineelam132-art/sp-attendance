@@ -1,0 +1,128 @@
+import { DEFAULT_SESSIONS, DEFAULT_TEAM_NAMES } from "./defaults";
+import type { ClubEvent, Team } from "./types";
+
+/**
+ * SAMPLE DATA — Phase 1 only.
+ *
+ * Until the database is connected (Phase 2), the website shows these
+ * made-up events. Only the IoT workshop is based on a real event; the rest
+ * are examples. This file will be replaced by Supabase queries, so nothing
+ * else in the app needs to change.
+ */
+
+/** Helper: builds the three default teams with the given volunteer counts. */
+function defaultTeams(prefix: string, counts: [number, number, number]): Team[] {
+  return DEFAULT_TEAM_NAMES.map((name, i) => ({
+    id: `${prefix}-team-${i + 1}`,
+    name,
+    volunteerCount: counts[i],
+  }));
+}
+
+export const SAMPLE_EVENTS: ClubEvent[] = [
+  {
+    id: "evt-1",
+    slug: "iot-in-modern-ac-2026",
+    name: "IoT in Modern Air Conditioning Systems",
+    shortDescription:
+      "One-day hands-on workshop on smart sensors, connected controls and remote monitoring for AC systems.",
+    description:
+      "A one-day hands-on workshop where participants wired up temperature and humidity sensors, connected them to a microcontroller, and built a live dashboard to monitor and control an air-conditioning unit.\n\nThe event was run end-to-end by student volunteers across registration, technical setup, hospitality and digital media.",
+    venue: "Seminar Hall, Mechanical Engineering Block, GVPCE",
+    bannerUrl: null,
+    startDate: "2026-10-31",
+    endDate: "2026-10-31",
+    workPeriodStart: "2026-10-20",
+    workPeriodEnd: "2026-10-31",
+    status: "completed",
+    submissionOpensAt: "2026-10-31T09:00:00+05:30",
+    submissionClosesAt: "2026-12-05T23:59:00+05:30",
+    teams: defaultTeams("evt-1", [9, 8, 11]),
+    sessions: DEFAULT_SESSIONS,
+    showVolunteerWall: true,
+  },
+  {
+    id: "evt-2",
+    slug: "energy-conservation-week-2026",
+    name: "Energy Conservation Week — Poster Contest",
+    shortDescription:
+      "Three days of posters, quizzes and stalls on saving energy in buildings and cooling systems.",
+    description:
+      "Students from all branches present posters on energy-efficient cooling, green buildings and smart controls. Includes a quiz round and an exhibition of refrigeration lab models.",
+    venue: "Central Library Foyer, GVPCE",
+    bannerUrl: null,
+    startDate: "2026-11-30",
+    endDate: "2026-12-02",
+    workPeriodStart: "2026-11-25",
+    workPeriodEnd: "2026-12-02",
+    status: "ongoing",
+    submissionOpensAt: "2026-11-30T09:00:00+05:30",
+    submissionClosesAt: "2026-12-06T23:59:00+05:30",
+    teams: defaultTeams("evt-2", [0, 0, 0]),
+    sessions: DEFAULT_SESSIONS,
+    showVolunteerWall: false,
+  },
+  {
+    id: "evt-3",
+    slug: "hvac-load-calculation-2027",
+    name: "HVAC Load Calculation Workshop",
+    shortDescription:
+      "Two-day workshop on calculating cooling loads for real buildings, using industry tools.",
+    description:
+      "Learn how engineers decide how big an air-conditioning system should be. Day 1 covers heat gain basics; Day 2 is a hands-on session with load calculation software.",
+    venue: "CAD Lab, Mechanical Engineering Block, GVPCE",
+    bannerUrl: null,
+    startDate: "2027-01-09",
+    endDate: "2027-01-10",
+    workPeriodStart: "2027-01-02",
+    workPeriodEnd: "2027-01-10",
+    status: "upcoming",
+    submissionOpensAt: "2027-01-09T09:00:00+05:30",
+    submissionClosesAt: "2027-01-13T23:59:00+05:30",
+    teams: defaultTeams("evt-3", [0, 0, 0]),
+    sessions: DEFAULT_SESSIONS,
+    showVolunteerWall: false,
+  },
+  {
+    id: "evt-4",
+    slug: "cold-storage-industrial-visit-2027",
+    name: "Industrial Visit — Cold Storage Plant",
+    shortDescription:
+      "See large-scale refrigeration in action at a food cold-storage facility near Visakhapatnam.",
+    description:
+      "A guided visit to a working cold-storage plant: compressors, condensers, ammonia refrigeration and temperature monitoring in a real industrial setting.",
+    venue: "Cold storage facility, Visakhapatnam (bus from GVPCE main gate)",
+    bannerUrl: null,
+    startDate: "2027-02-06",
+    endDate: "2027-02-06",
+    workPeriodStart: "2027-02-01",
+    workPeriodEnd: "2027-02-06",
+    status: "upcoming",
+    submissionOpensAt: "2027-02-06T09:00:00+05:30",
+    submissionClosesAt: "2027-02-09T23:59:00+05:30",
+    teams: defaultTeams("evt-4", [0, 0, 0]),
+    sessions: DEFAULT_SESSIONS,
+    showVolunteerWall: false,
+  },
+  {
+    id: "evt-5",
+    slug: "chiller-plant-expert-talk-2026",
+    name: "Expert Talk: Chiller Plant Optimisation",
+    shortDescription:
+      "An industry expert on how large buildings cut cooling energy bills with smarter chiller plants.",
+    description:
+      "An evening talk by an HVAC industry professional on chiller sequencing, variable-speed pumping and how data is used to run large cooling plants efficiently.",
+    venue: "Auditorium, GVPCE",
+    bannerUrl: null,
+    startDate: "2026-08-22",
+    endDate: "2026-08-22",
+    workPeriodStart: "2026-08-18",
+    workPeriodEnd: "2026-08-22",
+    status: "closed",
+    submissionOpensAt: "2026-08-22T09:00:00+05:30",
+    submissionClosesAt: "2026-08-25T23:59:00+05:30",
+    teams: defaultTeams("evt-5", [6, 5, 4]),
+    sessions: DEFAULT_SESSIONS,
+    showVolunteerWall: false,
+  },
+];
