@@ -102,6 +102,11 @@ export default async function AdminDashboard(props: PageProps<"/admin">) {
                   >
                     {staff.role === "faculty" ? "View submissions" : `Review submissions${c.pending ? ` (${c.pending} pending)` : ""}`}
                   </Link>
+                  {(c.approved > 0 || staff.role === "admin") && (
+                    <Link href={`/admin/letters/${e.id}`} className="inline-flex min-h-11 items-center px-2 text-ice-800 hover:underline">
+                      Letters
+                    </Link>
+                  )}
                   {staff.role === "admin" && (
                     <Link href={`/admin/events/${e.id}`} className="inline-flex min-h-11 items-center px-2 text-ice-800 hover:underline">
                       Edit event

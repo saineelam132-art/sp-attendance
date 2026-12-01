@@ -4,10 +4,10 @@ A website for the **ISHRAE Student Chapter, Gayatri Vidya Parishad College of En
 
 Volunteers submit their event attendance once → a coordinator verifies it → the club issues correctly formatted, QR-verified On-Duty letters (personal, team-wise and section-wise). No more hand-written letters.
 
-> **Status: Phase 4 of 7 done** — public website, database, staff login, admin pages, volunteer form
-> with live letter preview, coordinator review (verify / reject / edit / bulk verify), admin approval,
-> and the volunteer status page with fix-and-resubmit.
-> Letters (PDF/Word/QR), bulk download and exports come in the next phases.
+> **Status: Phase 5 of 7 done** — public website, database, staff login, admin pages, volunteer form
+> with live letter preview, coordinator review and admin approval, volunteer status page, and **letters**:
+> editable templates, personal / team / section-wise letters as PDF and Word, QR verification.
+> One-click ZIP download, emailing letters and Excel export come in Phase 6.
 
 ---
 
@@ -89,9 +89,10 @@ open the file in VS Code, copy everything, paste into the editor, click **Run**.
 1. `supabase/migrations/0001_init.sql` — tables and security rules
 2. `supabase/migrations/0002_storage.sql` — folders for posters and certificates
 3. `supabase/migrations/0003_review_rules.sql` — who may verify / approve (enforced by the database)
-4. `supabase/seed.sql` — sample events, branches, sections and made-up volunteers (optional, but useful for testing)
+4. `supabase/migrations/0004_letters.sql` — letter templates, issued letters, signature images
+5. `supabase/seed.sql` — sample events, branches, sections and made-up volunteers (optional, but useful for testing)
 
-> **Already set up an earlier phase?** Just run the migration files you haven't run yet (e.g. only `0003_review_rules.sql`). Never run `seed.sql` twice.
+> **Already set up an earlier phase?** Just run the migration files you haven't run yet (e.g. only `0004_letters.sql`). Never run `seed.sql` twice.
 
 You should see "Success. No rows returned" each time.
 
@@ -162,7 +163,45 @@ a timeline — Submitted → Verified → Approved → Letter issued — or, if 
 While the status is **Pending** or **Rejected** they can **edit and resubmit** (the roll number is locked);
 the status then goes back to Pending. Once verified, only staff can change it.
 
-## 5. Using the staff area (`/admin`)
+## 5. Letters
+
+### Three kinds
+| Letter | FROM | TO | CC | Table |
+|---|---|---|---|---|
+| **Personal** (one per volunteer) | the volunteer | their section's Faculty Advisor | their branch HOD | date · session/time · days, with total |
+| **Team** (one per team) | the team coordinator (name + title from the event's Teams) | the chapter Faculty Advisor (Settings) | the HOD chosen in Settings (Mechanical by default) | S.No · Name · Year · Branch and Section · Dates · No. of Days — like the sample letter |
+| **Section-wise** (one per Year + Branch + Section) | the Chapter President (Settings) | that section's Faculty Advisor | that branch's HOD | S.No · Name · Roll No. · Team · Dates · No. of Days |
+
+Every letter has the GVPCE banner on top, a **reference number** (e.g. `LTR26-85UVKH`) and a **QR code**.
+Personal letters also print "Verified by: <coordinator>, ISHRAE GVPCE Student Chapter".
+
+### Editing the wording — Admin → **Letter templates**
+Pick the letter type, then **Default — all events** or one event (that event then gets its own wording).
+Edit the salutation, subject, main text and closing using `{{placeholders}}` (the list is on the page) and watch
+the live preview. Tick **Chapter President** / **Chapter Faculty Advisor** to add "Recommended by" signature
+blocks. Already-issued letters never change; new letters use the saved wording.
+
+### Issuing — Dashboard → **Letters** (on each event)
+- **Issue all letters**: personal letters for every approved volunteer who doesn't have one yet, plus fresh team and section letters.
+- Or issue / re-issue one at a time. **Re-issuing** makes a new letter; the old QR code then says *"Replaced by a newer letter"*.
+- Download each as **PDF** (to print) or **Word** (if a faculty member asks for a small change).
+- Upload each team coordinator's **signature** here; the President's and Faculty Advisor's signatures go in **Settings**.
+- Issuing a personal letter moves the volunteer to **Letter issued**; they can then download it from **Check status**.
+
+Coordinators (their events) and faculty can open the Letters page and download, but only admins issue.
+
+### Checking a letter — `/verify`
+Scanning the QR opens `/verify/<reference>`, which shows **"This letter is genuine"** with the event, dates and
+names (never roll numbers, phones or emails), **"Replaced by a newer letter"**, or **"Not found"**.
+
+> **Important for QR codes:** set `NEXT_PUBLIC_SITE_URL` to the real website address (e.g. `https://ishrae-gvpce.vercel.app`)
+> **before** issuing letters — the QR code points there. Letters issued while it said `localhost` must be re-issued.
+
+### Who can download a letter
+Staff who can see that event, and the volunteer for **their own** personal letter (the link on their status
+page carries their roll number + reference number). Team and section letters are staff-only.
+
+## 6. Using the staff area (`/admin`)
 
 | Page | Who | What it does |
 |---|---|---|
@@ -171,7 +210,8 @@ the status then goes back to Pending. Once verified, only staff can change it.
 | **Events** | admin | Create / edit events: dates, **volunteer work period**, submission window, poster, **teams** (with the coordinator name + title printed as "FROM" on team letters), **sessions**, and which **coordinators** look after it. |
 | **Branches & advisors** | admin | Branch codes + HOD names, and Year + Section → Faculty Advisor. The volunteer form only offers sections listed here. |
 | **Staff** | admin | Add admins / coordinators / faculty with a temporary password, change roles, reset passwords, remove people. |
-| **Settings** | admin | Chapter Faculty Advisor (team letters go TO them), which HOD is CC'd on team letters, and the roll-number rule (with a live tester). |
+| **Letter templates** | admin | Wording of personal / team / section letters, default or per event, with live preview. |
+| **Settings** | admin | Chapter Faculty Advisor (team letters go TO them), which HOD is CC'd on team letters, the President (signs section letters), signature images, and the roll-number rule (with a live tester). |
 | **My account** | everyone | Change your own password. |
 
 **Handing over to next year's team:** add the new office bearers as admins on the Staff page, then they can remove the old accounts. You can't remove your own admin access, so the site always has at least one admin.
@@ -186,7 +226,7 @@ The rules live inside the database (Row Level Security in `0001_init.sql`), so t
 - **Faculty:** can read everything, change nothing.
 - **Admins:** everything.
 
-## 6. Where things are (project map)
+## 7. Where things are (project map)
 
 ```
 supabase/
@@ -205,6 +245,9 @@ src/
     admin/              Staff area: dashboard, events, branches, staff, settings, account
     admin/review/       Coordinator review screen + edit a submission
     check-status/       Volunteer status page + "edit my submission"
+    admin/letters/      Letter templates editor + each event's Letters page
+    letters/[ref]/[format]/  Download a letter as PDF or Word
+    verify/             Public letter check (QR code target)
     layout.tsx          Header + footer around every page
     globals.css         THEME COLOURS live here
   components/         Re-usable pieces (header, footer, event card, buttons, badges, form fields)
@@ -220,6 +263,7 @@ src/
     submissions.ts      Submission shape + coordinator warnings
     submissions-db.ts   Loading submissions (staff, and volunteer lookup by roll + ref)
     volunteer-save.ts   Shared bits of "submit" and "edit": certificate, email
+    letters/            Letters: types, templates + placeholders, builders, PDF, Word, QR, issuing
     letters/personal.ts Wording of the personal On-Duty letter
     email.ts            Sends email through Gmail
     reference-no.ts     Makes reference numbers like ISH26-7KQ3PX
@@ -237,7 +281,7 @@ src/
 - **Replace the logo or banner** → put your new file at `public/gvp-logo.png` or `public/gvp-banner.png` (same name).
 - **Change default teams or session timings** → `src/lib/defaults.ts`
 
-## 7. How the event logic works
+## 8. How the event logic works
 
 - **Status** (Upcoming / Ongoing / Completed / Closed) is chosen by an admin. "Closed" events appear under the *Completed* tab and accept no more submissions.
 - **Submission window**: the "Submit volunteer attendance" button only appears between the event's *opens at* and *closes at* times (India time).
@@ -245,7 +289,7 @@ src/
 - **Day counting** (used on letters): Morning = 0.5, Afternoon = 0.5, Full Day = 1. Custom times: under 4 hours = 0.5, 4 hours or more = 1. A coordinator can change it by hand.
 - **Privacy**: public pages only show *counts* of volunteers (and, later, names + teams on the optional Volunteer Wall). Roll numbers, phone numbers and emails are never shown publicly.
 
-## 8. Saving your work and merging into `main`
+## 9. Saving your work and merging into `main`
 
 Work happens on a separate **branch** so that `main` always stays working. After a phase is checked and you're happy with it, merge it into `main`:
 
@@ -272,7 +316,7 @@ git merge origin/claude/affectionate-volta-k251lp
 git push
 ```
 
-## 9. Coming next
+## 10. Coming next
 
 | Phase | What |
 |---|---|

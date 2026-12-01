@@ -17,6 +17,7 @@ function defaultTeams(prefix: string, counts: [number, number, number]): Team[] 
     name,
     coordinatorName: "",
     coordinatorTitle: "",
+    coordinatorSignaturePath: null,
     volunteerCount: counts[i],
   }));
 }
@@ -153,4 +154,8 @@ export const SAMPLE_SETTINGS: AppSettings = {
   teamLetterCcBranchId: "b-MECH",
   rollNoPattern: "^[A-Z0-9]{10,12}$",
   rollNoHint: "10–12 letters/digits, e.g. 323103210001",
+  presidentName: "",
+  presidentTitle: "President, ISHRAE Student Chapter",
+  presidentSignaturePath: null,
+  facultySignaturePath: null,
 };

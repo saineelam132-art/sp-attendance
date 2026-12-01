@@ -26,6 +26,7 @@ export function toTeam(row: any, volunteerCount = 0): Team {
     name: row.name,
     coordinatorName: row.coordinator_name ?? "",
     coordinatorTitle: row.coordinator_title ?? "",
+    coordinatorSignaturePath: row.coordinator_signature_path ?? null,
     volunteerCount,
   };
 }
@@ -107,5 +108,9 @@ export function toSettings(row: any): AppSettings {
     teamLetterCcBranchId: row?.team_letter_cc_branch_id ?? null,
     rollNoPattern: row?.roll_no_pattern ?? "^[A-Z0-9]{10,12}$",
     rollNoHint: row?.roll_no_hint ?? "",
+    presidentName: row?.president_name ?? "",
+    presidentTitle: row?.president_title ?? "President, ISHRAE Student Chapter",
+    presidentSignaturePath: row?.president_signature_path ?? null,
+    facultySignaturePath: row?.faculty_signature_path ?? null,
   };
 }

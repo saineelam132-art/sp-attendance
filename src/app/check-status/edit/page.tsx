@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Container } from "@/components/Container";
 import { getEventById } from "@/lib/events";
 import { todayInIndia } from "@/lib/format";
+import { getLetterTemplate, signersFromSettings } from "@/lib/letters/data";
 import { getFormReferenceData } from "@/lib/reference-data";
 import { daysToFormRows } from "@/lib/submissions";
 import { findSubmissionForVolunteer } from "@/lib/submissions-db";
@@ -38,7 +39,7 @@ export default async function EditMySubmissionPage(props: PageProps<"/check-stat
     );
   }
 
-  const { branches, sections, settings } = await getFormReferenceData();
+  const [{ branches, sections, settings }, template] = await Promise.all([getFormReferenceData(), getLetterTemplate("personal", event.id)]);
 
   return (
     <Container className="py-8">
@@ -61,6 +62,8 @@ export default async function EditMySubmissionPage(props: PageProps<"/check-stat
           sections={sections}
           settings={settings}
           today={todayInIndia()}
+          template={template}
+          signers={signersFromSettings(settings)}
           edit={{
             referenceNo: s.referenceNo,
             values: {

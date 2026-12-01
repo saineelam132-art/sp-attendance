@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/Container";
 import { getEventBySlug, isSubmissionOpen } from "@/lib/events";
 import { formatDateTime, todayInIndia } from "@/lib/format";
+import { getLetterTemplate, signersFromSettings } from "@/lib/letters/data";
 import { getFormReferenceData } from "@/lib/reference-data";
 import { SubmitForm } from "./SubmitForm";
 
@@ -36,7 +37,7 @@ export default async function SubmitAttendancePage(props: PageProps<"/events/[sl
     );
   }
 
-  const { branches, sections, settings } = await getFormReferenceData();
+  const [{ branches, sections, settings }, template] = await Promise.all([getFormReferenceData(), getLetterTemplate("personal", event.id)]);
 
   return (
     <Container className="py-8">
@@ -45,7 +46,15 @@ export default async function SubmitAttendancePage(props: PageProps<"/events/[sl
         Takes about 2 minutes. Open until <strong>{formatDateTime(event.submissionClosesAt)}</strong>.
       </p>
       <div className="mt-6">
-        <SubmitForm event={event} branches={branches} sections={sections} settings={settings} today={todayInIndia()} />
+        <SubmitForm
+          event={event}
+          branches={branches}
+          sections={sections}
+          settings={settings}
+          today={todayInIndia()}
+          template={template}
+          signers={signersFromSettings(settings)}
+        />
       </div>
     </Container>
   );

@@ -8,6 +8,7 @@ import type { StaffRole } from "@/lib/types";
 const LINKS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/events", label: "Events", adminOnly: true },
+  { href: "/admin/letters", label: "Letter templates", adminOnly: true },
   { href: "/admin/branches", label: "Branches & advisors", adminOnly: true },
   { href: "/admin/staff", label: "Staff", adminOnly: true },
   { href: "/admin/settings", label: "Settings", adminOnly: true },

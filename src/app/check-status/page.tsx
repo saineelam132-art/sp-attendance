@@ -6,6 +6,7 @@ import { inputClass } from "@/components/ui/form";
 import { formatDays, shortDate, yearLabel } from "@/lib/attendance";
 import { getEventById } from "@/lib/events";
 import { formatDateTime, formatTime } from "@/lib/format";
+import { getCurrentPersonalLetter, type IssuedLetter } from "@/lib/letters/issued";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { findSubmissionForVolunteer } from "@/lib/submissions-db";
 import type { Submission } from "@/lib/submissions";
@@ -25,6 +26,7 @@ export default async function CheckStatusPage(props: PageProps<"/check-status">)
 
   const submission = searched && isSupabaseConfigured ? await findSubmissionForVolunteer(rollNo, referenceNo) : null;
   const event = submission ? await getEventById(submission.eventId) : null;
+  const letter = submission?.status === "letter_issued" ? await getCurrentPersonalLetter(submission.id) : null;
 
   return (
     <Container className="py-10">
@@ -54,7 +56,7 @@ export default async function CheckStatusPage(props: PageProps<"/check-status">)
             We couldn&apos;t find a submission with that roll number and reference number. Please check both and try again.
           </p>
         )}
-        {submission && event && <StatusCard s={submission} eventName={event.name} eventClosed={event.status === "closed"} />}
+        {submission && event && <StatusCard s={submission} eventName={event.name} eventClosed={event.status === "closed"} letter={letter} />}
       </div>
     </Container>
   );
@@ -68,7 +70,7 @@ const STEPS = [
 ];
 const STEP_INDEX: Record<string, number> = { pending: 0, rejected: 0, verified: 1, approved: 2, letter_issued: 3 };
 
-function StatusCard({ s, eventName, eventClosed }: { s: Submission; eventName: string; eventClosed: boolean }) {
+function StatusCard({ s, eventName, eventClosed, letter }: { s: Submission; eventName: string; eventClosed: boolean; letter: IssuedLetter | null }) {
   const reached = STEP_INDEX[s.status];
   const canEdit = (s.status === "pending" || s.status === "rejected") && !eventClosed;
   const editHref = `/check-status/edit?roll=${encodeURIComponent(s.rollNo)}&ref=${encodeURIComponent(s.referenceNo)}`;
@@ -136,6 +138,30 @@ function StatusCard({ s, eventName, eventClosed }: { s: Submission; eventName: s
         <Link href={editHref} className="inline-flex min-h-11 items-center rounded-full bg-flame-400 px-5 font-semibold text-navy-950 hover:bg-flame-300">
           {s.status === "rejected" ? "Fix and resubmit" : "Edit my submission"}
         </Link>
+      )}
+      {letter && (
+        <div className="rounded-xl border-2 border-green-300 bg-green-50 p-4">
+          <p className="font-bold text-green-900">🎉 Your On-Duty letter is ready</p>
+          <p className="mt-1 text-sm text-slate-700">
+            Print it and give it to your Faculty Advisor. They can scan the QR code to check it. Letter no. {letter.referenceNo}.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={`/letters/${letter.referenceNo}/pdf?roll=${encodeURIComponent(s.rollNo)}&sref=${encodeURIComponent(s.referenceNo)}`}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex min-h-11 items-center rounded-full bg-navy-900 px-5 font-semibold text-white hover:bg-navy-800"
+            >
+              Download PDF
+            </a>
+            <a
+              href={`/letters/${letter.referenceNo}/docx?roll=${encodeURIComponent(s.rollNo)}&sref=${encodeURIComponent(s.referenceNo)}`}
+              className="inline-flex min-h-11 items-center rounded-full border-2 border-navy-900 px-5 font-semibold text-navy-900 hover:bg-white"
+            >
+              Word file
+            </a>
+          </div>
+        </div>
       )}
       {(s.status === "verified" || s.status === "approved") && (
         <p className="text-sm text-slate-600">

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Field, FormMessage, SubmitButton, inputClass, useActionForm } from "@/components/ui/form";
 import type { AppSettings, Branch } from "@/lib/types";
-import { saveSettings } from "./actions";
+import { saveSettings, saveSignature } from "./actions";
 
 export function SettingsForm({ settings, branches }: { settings: AppSettings; branches: Branch[] }) {
   const { result, pending, onSubmit } = useActionForm(saveSettings);
@@ -44,6 +44,16 @@ export function SettingsForm({ settings, branches }: { settings: AppSettings; br
       </fieldset>
 
       <fieldset className="grid gap-4 rounded-2xl border border-navy-100 bg-white p-4 sm:grid-cols-2 sm:p-6">
+        <legend className="px-1 text-lg font-bold text-navy-900">Chapter President</legend>
+        <Field label="President's name" htmlFor="presidentName" hint="Signs section-wise letters; optional block on other letters.">
+          <input id="presidentName" name="presidentName" defaultValue={settings.presidentName} className={inputClass} />
+        </Field>
+        <Field label="Title" htmlFor="presidentTitle" error={e.presidentTitle}>
+          <input id="presidentTitle" name="presidentTitle" defaultValue={settings.presidentTitle} className={inputClass} />
+        </Field>
+      </fieldset>
+
+      <fieldset className="grid gap-4 rounded-2xl border border-navy-100 bg-white p-4 sm:grid-cols-2 sm:p-6">
         <legend className="px-1 text-lg font-bold text-navy-900">Roll number check</legend>
         <Field
           label="Pattern (regular expression)"
@@ -73,5 +83,36 @@ export function SettingsForm({ settings, branches }: { settings: AppSettings; br
         <SubmitButton pending={pending}>Save settings</SubmitButton>
       </div>
     </form>
+  );
+}
+
+/** Upload / remove one signature image (President or Faculty Advisor). */
+export function SignatureForm({ who, label, hasSignature }: { who: "president" | "faculty"; label: string; hasSignature: boolean }) {
+  const up = useActionForm(saveSignature);
+  const rm = useActionForm(saveSignature);
+  return (
+    <div className="space-y-2 rounded-xl border border-navy-100 p-3">
+      <p className="font-semibold text-navy-900">
+        {label} {hasSignature ? <span className="text-sm font-normal text-green-800">✓ uploaded</span> : <span className="text-sm font-normal text-slate-500">— none</span>}
+      </p>
+      <form onSubmit={up.onSubmit} className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="who" value={who} />
+        <input name="signature" type="file" accept="image/png,image/jpeg" aria-label={`${label} signature image`} className="max-w-[230px] text-sm" />
+        <SubmitButton pending={up.pending} variant="secondary">
+          Upload
+        </SubmitButton>
+      </form>
+      {hasSignature && (
+        <form onSubmit={rm.onSubmit}>
+          <input type="hidden" name="who" value={who} />
+          <input type="hidden" name="remove" value="1" />
+          <SubmitButton pending={rm.pending} variant="danger" pendingText="Removing…">
+            Remove
+          </SubmitButton>
+        </form>
+      )}
+      <FormMessage result={up.result} />
+      <FormMessage result={rm.result} />
+    </div>
   );
 }

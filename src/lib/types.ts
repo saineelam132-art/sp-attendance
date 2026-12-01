@@ -18,6 +18,8 @@ export interface Team {
   coordinatorName: string;
   /** e.g. "Joint Digital Media Coordinator" */
   coordinatorTitle: string;
+  /** Coordinator's signature image (private "signatures" bucket), or null. */
+  coordinatorSignaturePath: string | null;
   /** Number of APPROVED volunteers in this team (only a count — never names/roll nos). */
   volunteerCount: number;
 }
@@ -121,4 +123,9 @@ export interface AppSettings {
   teamLetterCcBranchId: string | null;
   rollNoPattern: string;
   rollNoHint: string;
+  presidentName: string;
+  presidentTitle: string;
+  /** Signature images in the private "signatures" bucket (or null). */
+  presidentSignaturePath: string | null;
+  facultySignaturePath: string | null;
 }

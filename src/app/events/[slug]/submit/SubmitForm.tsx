@@ -10,12 +10,13 @@
  */
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type FormEvent } from "react";
-import { LetterPreview } from "@/components/letters/LetterPreview";
+import { LetterView } from "@/components/letters/LetterView";
 import { Field, FormMessage, SmallButton, inputClass } from "@/components/ui/form";
 import { initialResult } from "@/lib/action-result";
 import { customDayValue, formatDays, resolveDay, yearLabel } from "@/lib/attendance";
 import { formatDay } from "@/lib/format";
-import { buildPersonalLetter } from "@/lib/letters/personal";
+import { buildPersonalLetter, type Signers } from "@/lib/letters/build";
+import type { LetterTemplate } from "@/lib/letters/types";
 import { cleanName, cleanRollNo, validateSubmission, type DayInput } from "@/lib/submission";
 import type { AppSettings, Branch, ClassSection, ClubEvent } from "@/lib/types";
 import { updateMySubmission } from "@/app/check-status/actions";
@@ -55,6 +56,8 @@ export function SubmitForm({
   settings,
   today,
   edit,
+  template,
+  signers,
 }: {
   event: ClubEvent;
   branches: Branch[];
@@ -62,6 +65,9 @@ export function SubmitForm({
   settings: AppSettings;
   today: string;
   edit?: EditMode;
+  /** The personal-letter wording (for the live preview). */
+  template: LetterTemplate;
+  signers: Signers;
 }) {
   const [result, dispatch, pending] = useActionState(edit ? updateMySubmission : submitAttendance, initialResult as SubmitResult);
 
@@ -104,7 +110,8 @@ export function SubmitForm({
     .filter((d) => d !== null);
 
   // Rebuilt on every key press — it's quick.
-  const letter = buildPersonalLetter({
+  const letter = buildPersonalLetter(
+    {
         fullName: cleanName(f.fullName),
         rollNo: cleanRollNo(f.rollNo),
         branchCode: branch?.code ?? "",
@@ -118,8 +125,10 @@ export function SubmitForm({
         hodName: branch?.hodName ?? "",
         days: previewDays,
         issueDate: today,
-        referenceNo: edit?.referenceNo,
-      });
+      },
+    template,
+    signers,
+  );
 
   // ---------------- Submit ----------------
   function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -179,7 +188,7 @@ export function SubmitForm({
   const yearOptions = [1, 2, 3, 4];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
         <input type="hidden" name="eventSlug" value={event.slug} />
         {edit && (
@@ -419,7 +428,7 @@ export function SubmitForm({
         </h2>
         <p className="mb-3 text-sm text-slate-600">Updates as you type. This is the letter you&apos;ll get once it&apos;s approved.</p>
         <div className="-mx-4 bg-slate-100 px-2 py-4 sm:mx-0 sm:rounded-2xl sm:p-4">
-          <LetterPreview letter={letter} />
+          <LetterView doc={letter} />
         </div>
       </section>
     </div>
