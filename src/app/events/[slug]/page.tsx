@@ -74,7 +74,14 @@ export default async function EventDetailPage(props: PageProps<"/events/[slug]">
             </section>
 
             <section>
-              <h2 className="text-xl font-bold text-navy-900">Volunteer teams</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-xl font-bold text-navy-900">Volunteer teams</h2>
+                {event.showVolunteerWall && counts && (
+                  <Link href={`/events/${event.slug}/volunteers`} className="inline-flex min-h-11 items-center text-sm font-semibold text-ice-800 hover:underline">
+                    See the volunteer wall →
+                  </Link>
+                )}
+              </div>
               <ul className="mt-3 divide-y divide-navy-100 rounded-2xl border border-navy-100">
                 {event.teams.map((team) => (
                   <li key={team.id} className="flex items-center justify-between gap-3 px-4 py-3">

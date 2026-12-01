@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { cookies } from "next/headers";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SITE } from "@/lib/site";
@@ -19,14 +20,17 @@ export const metadata: Metadata = {
     template: `%s · ${SITE.chapterName}, GVPCE`,
   },
   description: SITE.tagline,
-  icons: { icon: SITE.logoPath },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0b2545",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Is a staff member signed in? (Supabase keeps the login in a cookie ending in "-auth-token".)
+  // Only used to change the header button to "Staff dashboard" — real checks happen on each staff page.
+  const signedIn = (await cookies()).getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+
   return (
     <html lang="en-IN" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
@@ -42,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <strong>Demo mode:</strong> showing sample events. Connect the database (see README) to go live.
           </p>
         )}
-        <SiteHeader />
+        <SiteHeader signedIn={signedIn} />
         <main id="main" className="flex-1">
           {children}
         </main>

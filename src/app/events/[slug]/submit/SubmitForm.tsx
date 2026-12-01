@@ -422,7 +422,7 @@ export function SubmitForm({
       </form>
 
       {/* ---------- Live preview ---------- */}
-      <section id="letter-preview" aria-labelledby="preview-heading" className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
+      <section id="letter-preview" aria-labelledby="preview-heading" className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto" tabIndex={0}>
         <h2 id="preview-heading" className="mb-1 text-lg font-bold text-navy-900">
           Your letter preview
         </h2>

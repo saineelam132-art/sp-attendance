@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Container } from "@/components/Container";
 import { getEventById } from "@/lib/events";
+import { allowRequest } from "@/lib/rate-limit";
 import { todayInIndia } from "@/lib/format";
 import { getLetterTemplate, signersFromSettings } from "@/lib/letters/data";
 import { getFormReferenceData } from "@/lib/reference-data";
@@ -18,11 +19,13 @@ export default async function EditMySubmissionPage(props: PageProps<"/check-stat
   const referenceNo = typeof ref === "string" ? ref : "";
   const back = `/check-status?roll=${encodeURIComponent(rollNo)}&ref=${encodeURIComponent(referenceNo)}`;
 
-  const s = await findSubmissionForVolunteer(rollNo, referenceNo);
+  const allowed = await allowRequest("status", 200, 3600);
+  const s = allowed ? await findSubmissionForVolunteer(rollNo, referenceNo) : null;
   const event = s ? await getEventById(s.eventId) : null;
 
   let problem = "";
-  if (!s || !event) problem = "We couldn't find your submission. Check your roll number and reference number.";
+  if (!allowed) problem = "Too many look-ups from your network. Please wait a few minutes and try again.";
+  else if (!s || !event) problem = "We couldn't find your submission. Check your roll number and reference number.";
   else if (s.status !== "pending" && s.status !== "rejected") problem = "Your submission has already been verified, so it can't be changed here. Please contact the event coordinator.";
   else if (event.status === "closed") problem = "This event is closed, so submissions can't be changed.";
 

@@ -14,6 +14,7 @@
 import type { ActionResult } from "@/lib/action-result";
 import { getEventBySlug, isSubmissionOpen } from "@/lib/events";
 import { getFormReferenceData } from "@/lib/reference-data";
+import { allowRequest, TOO_MANY } from "@/lib/rate-limit";
 import { newReferenceNo } from "@/lib/reference-no";
 import { validateSubmission } from "@/lib/submission";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -32,6 +33,9 @@ export async function submitAttendance(_prev: SubmitResult, formData: FormData):
   const event = await getEventBySlug(text("eventSlug"));
   if (!event) return { ok: false, message: "This event no longer exists." };
   if (!isSubmissionOpen(event)) return { ok: false, message: "Submissions for this event are closed." };
+
+  // At most 60 submissions an hour from one internet address (a whole class on college Wi-Fi is fine).
+  if (!(await allowRequest("submit", 60, 3600))) return { ok: false, message: TOO_MANY };
 
   if (!isSupabaseConfigured) {
     return { ok: false, message: "Demo mode: the database isn't connected, so nothing was saved. Everything you typed passed the checks, though!" };

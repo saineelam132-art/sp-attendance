@@ -7,6 +7,7 @@ import { formatDays, shortDate, yearLabel } from "@/lib/attendance";
 import { getEventById } from "@/lib/events";
 import { formatDateTime, formatTime } from "@/lib/format";
 import { getCurrentPersonalLetter, type IssuedLetter } from "@/lib/letters/issued";
+import { allowRequest } from "@/lib/rate-limit";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { findSubmissionForVolunteer } from "@/lib/submissions-db";
 import type { Submission } from "@/lib/submissions";
@@ -24,7 +25,9 @@ export default async function CheckStatusPage(props: PageProps<"/check-status">)
   const referenceNo = typeof ref === "string" ? ref : "";
   const searched = Boolean(rollNo && referenceNo);
 
-  const submission = searched && isSupabaseConfigured ? await findSubmissionForVolunteer(rollNo, referenceNo) : null;
+  // Up to 200 look-ups an hour per internet address — plenty for people, far too few to guess reference numbers.
+  const limited = searched && isSupabaseConfigured && !(await allowRequest("status", 200, 3600));
+  const submission = searched && isSupabaseConfigured && !limited ? await findSubmissionForVolunteer(rollNo, referenceNo) : null;
   const event = submission ? await getEventById(submission.eventId) : null;
   const letter = submission?.status === "letter_issued" ? await getCurrentPersonalLetter(submission.id) : null;
 
@@ -51,7 +54,12 @@ export default async function CheckStatusPage(props: PageProps<"/check-status">)
         {searched && !isSupabaseConfigured && (
           <p className="rounded-xl bg-flame-50 p-4 text-flame-800">Demo mode: the database isn&apos;t connected, so there is nothing to look up yet.</p>
         )}
-        {searched && isSupabaseConfigured && !submission && (
+        {limited && (
+          <p role="alert" className="rounded-xl bg-flame-50 p-4 text-flame-800">
+            Too many look-ups from your network. Please wait a few minutes and try again.
+          </p>
+        )}
+        {searched && isSupabaseConfigured && !limited && !submission && (
           <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
             We couldn&apos;t find a submission with that roll number and reference number. Please check both and try again.
           </p>

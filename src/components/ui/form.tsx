@@ -4,7 +4,7 @@
  * FORM BUILDING BLOCKS used by every form on the site, so they all look
  * and behave the same: big tap targets, clear labels, errors under fields.
  */
-import { startTransition, useActionState, type FormEvent } from "react";
+import { Children, cloneElement, isValidElement, startTransition, useActionState, type FormEvent, type ReactElement } from "react";
 import { initialResult, type ActionResult } from "@/lib/action-result";
 
 /**
@@ -51,14 +51,25 @@ export function Field({
   className?: string;
   children: React.ReactNode;
 }) {
+  // Screen readers read the hint or error out when the box is focused ("aria-describedby").
+  const describedBy = error ? `${htmlFor}-error` : hint ? `${htmlFor}-hint` : undefined;
+  const only = Children.count(children) === 1 ? Children.only(children) : null;
+  const input =
+    only && isValidElement(only) && describedBy
+      ? cloneElement(only as ReactElement<{ "aria-describedby"?: string }>, { "aria-describedby": describedBy })
+      : children;
   return (
     <div className={className}>
       <label htmlFor={htmlFor} className="mb-1 block text-sm font-semibold text-navy-900">
         {label}
         {required && <span className="text-red-700"> *</span>}
       </label>
-      {children}
-      {hint && !error && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+      {input}
+      {hint && !error && (
+        <p id={`${htmlFor}-hint`} className="mt-1 text-xs text-slate-500">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${htmlFor}-error`} className="mt-1 text-sm font-medium text-red-700">
           {error}

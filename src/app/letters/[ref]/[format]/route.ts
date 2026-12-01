@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CONTENT_TYPES, renderLetterFile } from "@/lib/letters/files";
 import { findLetterByRef } from "@/lib/letters/issued";
+import { allowRequest, TOO_MANY } from "@/lib/rate-limit";
 import { findSubmissionForVolunteer } from "@/lib/submissions-db";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,6 +25,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/letters/[ref]/[f
   const { data: staffCanSee } = await supabase.from("letters").select("id").eq("id", letter.id).maybeSingle();
   let allowed = Boolean(staffCanSee);
   if (!allowed && letter.kind === "personal" && letter.submissionId) {
+    if (!(await allowRequest("download", 200, 3600))) return new NextResponse(TOO_MANY, { status: 429 });
     const roll = req.nextUrl.searchParams.get("roll") ?? "";
     const sref = req.nextUrl.searchParams.get("sref") ?? "";
     const own = await findSubmissionForVolunteer(roll, sref);

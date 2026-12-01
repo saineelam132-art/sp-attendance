@@ -173,7 +173,7 @@ export function TemplateEditor({
         </div>
       </div>
 
-      <section aria-labelledby="tpl-preview" className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
+      <section aria-labelledby="tpl-preview" className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto" tabIndex={0}>
         <h2 id="tpl-preview" className="mb-2 text-lg font-bold text-navy-900">
           Live preview <span className="text-sm font-normal text-slate-600">(sample data)</span>
         </h2>

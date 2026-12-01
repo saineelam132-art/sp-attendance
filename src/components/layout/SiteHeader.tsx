@@ -14,7 +14,8 @@ import { SITE } from "@/lib/site";
 import { CloseIcon, MenuIcon } from "@/components/icons";
 import { NAV_LINKS, isActive } from "./nav-links";
 
-export function SiteHeader() {
+export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
+  const staffLink = signedIn ? { href: "/admin", label: "Staff dashboard" } : { href: "/login", label: "Staff login" };
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -58,10 +59,10 @@ export function SiteHeader() {
             </Link>
           ))}
           <Link
-            href="/login"
+            href={staffLink.href}
             className="ml-2 rounded-full border-2 border-navy-900 px-4 py-1.5 text-sm font-semibold text-navy-900 hover:bg-navy-50"
           >
-            Staff login
+            {staffLink.label}
           </Link>
         </nav>
 
@@ -82,7 +83,7 @@ export function SiteHeader() {
       {menuOpen && (
         <nav id="mobile-menu" aria-label="Main" className="border-t border-navy-100 bg-white md:hidden">
           <ul className="mx-auto flex max-w-6xl flex-col px-4 py-2">
-            {[...NAV_LINKS, { href: "/login", label: "Staff login" }].map((link) => (
+            {[...NAV_LINKS, staffLink].map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}

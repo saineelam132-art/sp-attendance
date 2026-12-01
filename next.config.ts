@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/**`)] : [],
   },
+  // Letters are drawn on the server and need the college banner image.
+  // On Vercel, files in /public aren't bundled with server code unless we ask.
+  outputFileTracingIncludes: {
+    "/**": ["./public/gvp-banner.png"],
+  },
   experimental: {
     serverActions: {
       // Forms may upload files (posters, certificates) up to ~2 MB.

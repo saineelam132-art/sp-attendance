@@ -2,24 +2,53 @@
 
 A website for the **ISHRAE Student Chapter, Gayatri Vidya Parishad College of Engineering (Autonomous), Visakhapatnam**.
 
-Volunteers submit their event attendance once → a coordinator verifies it → the club issues correctly formatted, QR-verified On-Duty letters (personal, team-wise and section-wise). No more hand-written letters.
+Volunteers submit their event attendance **once**, on their phone → a coordinator verifies it → an admin approves it →
+the club issues correctly formatted, **QR-verified On-Duty letters** (personal, team-wise and section-wise) as PDF
+and Word. No more hand-written letters.
 
-> **Status: Phase 6 of 7 done** — everything in the brief works end to end: volunteer form with live
-> preview, coordinator review, admin approval, letters (PDF / Word / QR), one-click ZIP, emailing letters,
-> Excel/CSV export, Faculty Advisor digital approval and the activity log.
-> Phase 7 = final polish, accessibility pass and going live on Vercel.
+**Contents**
+1. [What's in it](#1-whats-in-it)
+2. [Run it on your computer](#2-run-it-on-your-computer)
+3. [Connect the database (Supabase)](#3-connect-the-database-supabase)
+4. [Emails (Gmail)](#4-emails-gmail)
+5. [Put it on the internet (Vercel)](#5-put-it-on-the-internet-vercel)
+6. [Before the first real event — checklist](#6-before-the-first-real-event--checklist)
+7. [Running an event, start to finish](#7-running-an-event-start-to-finish)
+8. [The volunteer side](#8-the-volunteer-side)
+9. [Letters](#9-letters)
+10. [The staff area](#10-the-staff-area)
+11. [Security and privacy](#11-security-and-privacy)
+12. [Where things are in the code](#12-where-things-are-in-the-code)
+13. [Troubleshooting](#13-troubleshooting)
+14. [Handing over to next year's team](#14-handing-over-to-next-years-team)
+15. [Saving changes with Git](#15-saving-changes-with-git)
 
 ---
 
-## 1. What you need on your computer
+## 1. What's in it
+
+| For | Pages |
+|---|---|
+| **Everyone** | Home, Events (Upcoming / Ongoing / Completed with volunteer counts), event pages, optional **Volunteer wall** (names + teams only), **Verify a letter** (QR target) |
+| **Volunteers** (no account needed) | **Submit attendance** with a live letter preview · **Check status** · fix and resubmit if rejected · download their letter |
+| **Coordinators** | Review their events' submissions: verify / reject with reason / edit / bulk verify, with warnings |
+| **Admins** (President / Secretary) | Everything: events, teams, sessions, branches & Faculty Advisors, staff accounts, letter templates, final approval, issuing letters, ZIP, emailing, Excel export, activity log |
+| **Faculty Advisor** (optional, read-only) | See everything; digitally **approve** letters |
+
+Built with **Next.js** (website), **Supabase** (database, logins, file storage), **Gmail** (emails) and **Vercel**
+(hosting) — all on free plans.
+
+## 2. Run it on your computer
+
+### 2.1 Install the tools (once)
 
 | Tool | Why | Get it |
 |---|---|---|
-| **Node.js 20 or newer** | Runs the website on your computer | https://nodejs.org (download the "LTS" version) |
-| **Git** | Downloads the code and saves your changes | https://git-scm.com |
+| **Node.js 20 or newer** | Runs the website | https://nodejs.org (the "LTS" version) |
+| **Git** | Downloads the code and saves changes | https://git-scm.com |
 | **VS Code** (recommended) | Code editor | https://code.visualstudio.com |
 
-Check they are installed by opening a terminal and typing:
+Open a **new** terminal and check (each prints a version number):
 
 ```bash
 node -v
@@ -29,88 +58,77 @@ node -v
 git --version
 ```
 
-## 2. Run the website on your computer
+### 2.2 Download and start
 
-1. Download the code (only the first time):
+```bash
+git clone https://github.com/saineelam132-art/sp-attendance.git
+```
 
-   ```bash
-   git clone https://github.com/saineelam132-art/sp-attendance.git
-   ```
+```bash
+cd sp-attendance
+```
 
-2. Go into the folder:
+```bash
+npm install
+```
 
-   ```bash
-   cd sp-attendance
-   ```
+```bash
+npm run dev
+```
 
-3. Install the libraries the project needs (only the first time, or when `package.json` changes):
+Open **http://localhost:3000**. Keep the terminal open; `Ctrl + C` stops the site.
 
-   ```bash
-   npm install
-   ```
+Without database keys the site runs in **demo mode**: an orange bar at the top, sample events, and staff login
+switched off. Section 3 connects the real database.
 
-4. Start the website in "development mode":
-
-   ```bash
-   npm run dev
-   ```
-
-5. Open **http://localhost:3000** in your browser. When you save a file, the page updates by itself.
-
-To stop the website, press `Ctrl + C` in the terminal.
-
-> Without database keys the site runs in **demo mode** (an orange bar at the top, sample events, login switched off).
-> Follow section 3 to connect the real database.
-
-### Test on your phone
-Make sure your phone and computer are on the same Wi-Fi. `npm run dev` prints a "Network" address such as `http://192.168.1.5:3000` — open that on your phone.
-
-### Other useful commands
+**On your phone:** same Wi-Fi as the computer, then open the "Network" address that `npm run dev` prints
+(e.g. `http://192.168.1.5:3000`). If Windows asks about the firewall, click **Allow**.
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Builds the production version. Run this before pushing — if it fails, something is broken. |
-| `npm start` | Runs the production build (after `npm run build`). |
-| `npm run lint` | Checks the code for common mistakes. |
+| `npm run dev` | Runs the site for development (updates as you save files) |
+| `npm run build` | Builds the real version — if this fails, something is broken. Run it before pushing. |
+| `npm start` | Runs the built version (after `npm run build`) |
+| `npm run lint` | Checks the code for common mistakes |
 
+## 3. Connect the database (Supabase)
 
-## 3. Connect the database (Supabase) — one-time setup, about 15 minutes
-
-Supabase gives us a free online database, staff logins and file storage.
+About 15 minutes, once.
 
 ### 3.1 Create the project
-1. Go to https://supabase.com → **Start your project** → sign in with GitHub.
-2. **New project**. Name: `ishrae-gvpce`. Set a strong **database password** and save it somewhere safe. Region: **South Asia (Mumbai)**. Click **Create new project** and wait ~2 minutes.
+1. https://supabase.com → **Start your project** → sign in with GitHub.
+2. **New project** → name `ishrae-gvpce`, a strong **database password** (save it somewhere safe), region **South Asia (Mumbai)** → **Create new project**. Wait ~2 minutes.
 
-### 3.2 Create the tables (run the SQL files)
-In the Supabase dashboard, open **SQL Editor** (left menu) → **New query**, then for each file below:
-open the file in VS Code, copy everything, paste into the editor, click **Run**. Do them **in this order**:
+### 3.2 Create the tables
+Supabase → **SQL Editor** → **New query**. For each file below: open it in VS Code, copy **everything**, paste,
+click **Run**. You should see *"Success. No rows returned"*. **In this order:**
 
-1. `supabase/migrations/0001_init.sql` — tables and security rules
-2. `supabase/migrations/0002_storage.sql` — folders for posters and certificates
-3. `supabase/migrations/0003_review_rules.sql` — who may verify / approve (enforced by the database)
-4. `supabase/migrations/0004_letters.sql` — letter templates, issued letters, signature images
-5. `supabase/migrations/0005_delivery_and_approval.sql` — emailing letters, Faculty Advisor approval
-6. `supabase/seed.sql` — sample events, branches, sections and made-up volunteers (optional, but useful for testing)
+| # | File | What it adds |
+|---|---|---|
+| 1 | `supabase/migrations/0001_init.sql` | Tables and security rules |
+| 2 | `supabase/migrations/0002_storage.sql` | File folders for posters and certificates |
+| 3 | `supabase/migrations/0003_review_rules.sql` | Who may verify / approve (enforced by the database) |
+| 4 | `supabase/migrations/0004_letters.sql` | Letter templates, issued letters, signatures |
+| 5 | `supabase/migrations/0005_delivery_and_approval.sql` | Emailing letters, Faculty Advisor approval |
+| 6 | `supabase/migrations/0006_rate_limits.sql` | Protection against spam / guessing |
+| 7 | `supabase/seed.sql` *(optional)* | Sample events, branches, sections, **made-up** volunteers — good for trying things out |
 
-> **Already set up an earlier phase?** Just run the migration files you haven't run yet (e.g. only `0005_delivery_and_approval.sql`). Never run `seed.sql` twice.
+> **Updating an existing database?** Run only the migration files you haven't run yet. **Never** run `seed.sql` twice.
 
-You should see "Success. No rows returned" each time.
+### 3.3 Put the keys in `.env.local`
+1. In VS Code, copy `.env.example` and name the copy **`.env.local`** (same folder).
+2. Supabase → **Connect** (top bar) or **Project Settings → API Keys**:
+   - **Project URL** → after `NEXT_PUBLIC_SUPABASE_URL=`
+   - **Publishable key** (`sb_publishable_…`) → after `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`
+   - **Secret key** (`sb_secret_…`, click *Reveal*) → after `SUPABASE_SECRET_KEY=`
+   (Older projects show "anon" and "service_role" keys — those work too.)
+3. Stop the site (`Ctrl + C`) and run `npm run dev` again. The orange bar disappears.
 
-### 3.3 Copy the keys into `.env.local`
-1. In VS Code, copy the file `.env.example` and name the copy `.env.local` (same folder).
-2. In Supabase, click **Connect** (top of the dashboard) or go to **Project Settings → API Keys**:
-   - **Project URL** → paste after `NEXT_PUBLIC_SUPABASE_URL=`
-   - **Publishable key** (`sb_publishable_…`) → paste after `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`
-   - **Secret key** (`sb_secret_…`, click *Reveal*) → paste after `SUPABASE_SECRET_KEY=`
-   (Older projects show "anon" and "service_role" keys instead — those work too.)
-3. Stop the website (`Ctrl + C`) and start it again with `npm run dev`. The orange "Demo mode" bar disappears.
+> ⚠️ **Never** share the secret key or upload `.env.local`. Git already ignores it.
 
-> ⚠️ Never share the **secret key** or upload `.env.local` anywhere. Git already ignores it.
-
-### 3.4 Create the first admin (you)
-1. Supabase → **Authentication → Users → Add user → Create new user**. Enter your email and a password, tick **Auto Confirm User**, click **Create user**.
-2. Supabase → **SQL Editor → New query**, paste this (with your email) and **Run**:
+### 3.4 Make yourself the first admin
+1. Supabase → **Authentication → Users → Add user → Create new user** → your email + a password, tick **Auto Confirm User** → **Create user**.
+2. Supabase → **SQL Editor → New query** → paste (with your details) → **Run**:
 
    ```sql
    update public.profiles
@@ -118,203 +136,237 @@ You should see "Success. No rows returned" each time.
    where email = 'your-email@example.com';
    ```
 
-3. On the website, click **Staff login** and sign in. 🎉
+3. On the website: **Staff login**. 🎉 Everyone else is added from the **Staff** page — no more SQL.
 
-From now on, add everyone else from the website's **Staff** page — no more SQL needed.
+## 4. Emails (Gmail)
 
-### 3.5 Confirmation emails (Gmail) — optional but recommended
-Volunteers get an email with their reference number. We send it from a club Gmail account (free, ~500 emails/day).
+Used for the "we got your submission" email and for emailing letters. Optional, but recommended.
 
-1. Sign in to the club Gmail account (create one, e.g. `ishrae.gvpce.chapter@gmail.com`).
+1. Sign in to a **club Gmail account** (e.g. create `ishrae.gvpce.chapter@gmail.com`).
 2. Turn on **2-Step Verification**: https://myaccount.google.com/security
-3. Create an **App Password**: https://myaccount.google.com/apppasswords → name it `website` → copy the 16-letter password.
-4. In `.env.local` set:
+3. Create an **App Password**: https://myaccount.google.com/apppasswords → name it `website` → copy the 16 letters.
+4. In `.env.local`:
    ```
    SMTP_USER=ishrae.gvpce.chapter@gmail.com
    SMTP_PASS=the16letterpassword
    ```
-5. Restart `npm run dev`. Submit a test entry with your own email to check.
+5. Restart `npm run dev` and submit a test entry with your own email.
 
-If these are empty, the site still works; volunteers are simply asked to screenshot their reference number.
+Gmail allows about **500 emails a day** — plenty for an event of 20–30 volunteers. Without these settings
+everything still works; volunteers are asked to screenshot their reference number instead.
 
-## 4. The volunteer form (`/events/<event>/submit`)
+## 5. Put it on the internet (Vercel)
 
-Shown only while the event's submission window is open. On one page the volunteer enters:
-name, roll number, branch → year → semester → section (sections come from the **Branches & advisors** page),
-email, phone, team, the **days worked** (date + Morning / Afternoon / Full Day / Custom times), an optional
-certificate (PDF/JPG/PNG ≤ 2 MB), and a confirmation tick.
+Vercel hosts the website for free and updates it automatically whenever `main` changes on GitHub.
 
-**Checks** (`src/lib/submission.ts` — the same rules run on the phone and on the server):
-- roll number matches the pattern in **Settings**; 10-digit Indian mobile number; valid email
-- dates must be inside the event's **volunteer work period**; Custom end time after start time
-- no two days may overlap (e.g. Full Day and Morning on the same date)
-- **one submission per roll number per event** — a second try is blocked and pointed to "Check status"
+### 5.1 First deployment
+1. **Merge your work into `main`** first (section 15) — Vercel publishes the `main` branch.
+2. https://vercel.com → **Sign up / Log in with GitHub**.
+3. **Add New… → Project** → find `sp-attendance` → **Import**. (If it isn't listed, click *Adjust GitHub App Permissions* and allow the repository.)
+4. **Project Name:** e.g. `ishrae-gvpce` — your address will be `https://ishrae-gvpce.vercel.app`.
+5. Open **Environment Variables** and add each line from your `.env.local` (name on the left, value on the right):
 
-**Live letter preview:** the right-hand side (below the form on phones) shows the personal letter
-updating as they type — FROM the volunteer, TO their section's Faculty Advisor, CC their branch HOD,
-with the days table and total (Morning/Afternoon = ½, Full Day = 1, Custom: under 4 h = ½, else 1).
-The wording lives in `src/lib/letters/personal.ts`.
+   | Name | Value |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | from Supabase |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from Supabase |
+   | `SUPABASE_SECRET_KEY` | from Supabase |
+   | `NEXT_PUBLIC_SITE_URL` | **your real address**, e.g. `https://ishrae-gvpce.vercel.app` (no `/` at the end) |
+   | `SMTP_USER`, `SMTP_PASS` | Gmail details (section 4) |
+   | `EMAIL_FROM_NAME` | `ISHRAE GVPCE Student Chapter` |
 
-**After submitting:** a reference number like `ISH26-7KQ3PX`, status *Pending verification*, and an email.
-Certificates go to a **private** storage folder that only our server can read.
+6. Click **Deploy** and wait ~2 minutes. Open the address it shows.
 
-### Checking status and fixing mistakes (`/check-status`)
-Volunteers enter their **roll number + reference number** (the link in the email fills both in). They see
-a timeline — Submitted → Verified → Approved → Letter issued — or, if rejected, the coordinator's reason.
-While the status is **Pending** or **Rejected** they can **edit and resubmit** (the roll number is locked);
-the status then goes back to Pending. Once verified, only staff can change it.
+### 5.2 After the first deployment
+- **`NEXT_PUBLIC_SITE_URL` must be the real address.** QR codes and email links point to it. If you change it
+  (or any `NEXT_PUBLIC_…` value), go to **Deployments → ⋯ → Redeploy** — these values are baked in when the site is built.
+- Supabase → **Authentication → URL Configuration → Site URL** → set it to the same address.
+- Try it: sign in, submit a test entry on your phone, issue a letter, scan its QR code.
 
-## 5. Letters
+### 5.3 Updating the live site
+Merge changes into `main` on GitHub → Vercel rebuilds automatically within a few minutes. If a build fails, the old
+version stays online; open the failed deployment on Vercel to read the error.
 
-### Three kinds
+### 5.4 Free-plan things to know
+- **Supabase pauses a free project after about a week with no activity.** If the site says it can't load data,
+  open the Supabase dashboard and click **Restore project** (takes a minute). Visiting the site during the
+  semester keeps it awake.
+- Vercel's free "Hobby" plan is meant for non-commercial projects — a student chapter site is fine.
+- Making a ZIP of many letters can take ~10–30 seconds; that's normal.
+
+## 6. Before the first real event — checklist
+
+- [ ] **Settings:** chapter Faculty Advisor's name/title, the HOD to CC on team letters, the President's name, and the **roll-number rule** (use the tester box with a few real roll numbers).
+- [ ] **Branches & advisors:** every branch with its **HOD**, and every Year + Section with its **Faculty Advisor**. (The volunteer form only offers sections listed here.)
+- [ ] **Signatures** (optional): President and Faculty Advisor in Settings; team coordinators on each event's Letters page.
+- [ ] **Letter templates:** read the default wording; adjust if your Faculty Advisor prefers different words.
+- [ ] **Staff:** add coordinators (and a Faculty Advisor account if wanted).
+- [ ] **Remove the sample data** if you ran `seed.sql`. In Supabase **SQL Editor**:
+
+  ```sql
+  -- Deletes ALL letters and submissions, then the sample events. Only do this before real use!
+  delete from public.letters;
+  delete from public.submissions;
+  delete from public.events where slug in (
+    'iot-in-modern-ac-2026', 'energy-conservation-week-2026', 'hvac-load-calculation-2027',
+    'cold-storage-industrial-visit-2027', 'chiller-plant-expert-talk-2026');
+  ```
+- [ ] **`NEXT_PUBLIC_SITE_URL`** is the real address on Vercel (section 5.2).
+
+## 7. Running an event, start to finish
+
+| When | Who | What to do |
+|---|---|---|
+| Before the event | Admin | **Events → New event**: name, dates, **volunteer work period** (include prep days), submission window (e.g. opens on event day, closes 3 days after), teams with each team's **coordinator name + title**, sessions, tick the **coordinators**. |
+| Event day | Volunteers | Open the event page → **Submit volunteer attendance** (≈ 2 minutes on a phone). They get a reference number by email. |
+| After the event | Coordinators | **Dashboard → Review submissions**: check the orange warnings, **Verify** (tick several → *Verify selected*), or **Reject** with a reason. Volunteers fix rejected entries themselves. |
+| | Admin | Same screen, **Verified** tab → *Select all* → **Approve selected**. |
+| | Admin | **Dashboard → Letters** → **Issue all letters**. Then **Email N letters to volunteers**, and download **All letters (PDF, ZIP)** for team and section letters. |
+| | Faculty Advisor (optional) | **Letters** page → **Approve all**. |
+| | Volunteers | **Check status** → download their letter, print, give to their Faculty Advisor, who can scan the QR code. |
+| End | Admin | Set the event's status to **Closed**. **Volunteer list (Excel)** for your records. |
+
+## 8. The volunteer side
+
+**Submit** (`/events/<event>/submit`, only while the window is open): name, roll number, branch → year →
+semester → section, email, phone, team, the **days worked** (date + Morning / Afternoon / Full Day / Custom
+times), optional certificate (PDF/JPG/PNG ≤ 2 MB), and an "I confirm" tick. A **live preview** of their personal
+letter updates as they type.
+
+**Checks** (`src/lib/submission.ts` — the same rules run on the phone and on the server): roll number matches the
+pattern in Settings · 10-digit Indian mobile · valid email · dates inside the **work period** · Custom end after
+start · no overlapping days · **one submission per roll number per event** (a second try is pointed to Check status).
+
+**Day counting:** Morning = ½, Afternoon = ½, Full Day = 1, Custom: under 4 hours = ½, 4 hours or more = 1
+(a coordinator can change it by hand).
+
+**Check status** (`/check-status`): roll number + reference number (the email link fills both in). Shows
+Submitted → Verified → Approved → Letter issued, or the rejection reason. **Pending** or **Rejected** entries can be
+edited and resubmitted (the roll number is locked). Once the letter is issued: **Download PDF / Word**.
+
+## 9. Letters
+
 | Letter | FROM | TO | CC | Table |
 |---|---|---|---|---|
 | **Personal** (one per volunteer) | the volunteer | their section's Faculty Advisor | their branch HOD | date · session/time · days, with total |
-| **Team** (one per team) | the team coordinator (name + title from the event's Teams) | the chapter Faculty Advisor (Settings) | the HOD chosen in Settings (Mechanical by default) | S.No · Name · Year · Branch and Section · Dates · No. of Days — like the sample letter |
-| **Section-wise** (one per Year + Branch + Section) | the Chapter President (Settings) | that section's Faculty Advisor | that branch's HOD | S.No · Name · Roll No. · Team · Dates · No. of Days |
+| **Team** (one per team) | the team coordinator | the chapter Faculty Advisor | the HOD chosen in Settings | S.No · Name · Year · Branch and Section · Dates · No. of Days |
+| **Section-wise** (one per Year + Branch + Section) | the Chapter President | that section's Faculty Advisor | that branch's HOD | S.No · Name · Roll No. · Team · Dates · No. of Days |
 
-Every letter has the GVPCE banner on top, a **reference number** (e.g. `LTR26-85UVKH`) and a **QR code**.
-Personal letters also print "Verified by: <coordinator>, ISHRAE GVPCE Student Chapter".
+Every letter has the GVPCE banner, a **reference number** (e.g. `LTR26-85UVKH`) and a **QR code**. Personal letters
+also say *"Verified by: <coordinator>, ISHRAE GVPCE Student Chapter"*.
 
-### Editing the wording — Admin → **Letter templates**
-Pick the letter type, then **Default — all events** or one event (that event then gets its own wording).
-Edit the salutation, subject, main text and closing using `{{placeholders}}` (the list is on the page) and watch
-the live preview. Tick **Chapter President** / **Chapter Faculty Advisor** to add "Recommended by" signature
-blocks. Already-issued letters never change; new letters use the saved wording.
+- **Wording** — Admin → **Letter templates**: choose the letter type, then *Default — all events* or one event.
+  Edit with `{{placeholders}}` (listed on the page) and watch the live preview. Tick **Chapter President** /
+  **Faculty Advisor** to add "Recommended by" signature blocks.
+- **Issuing** — each event's **Letters** page: *Issue all letters*, or one at a time. An issued letter is a
+  **frozen copy** — it never changes. If details change, **Re-issue**: the old QR code then says *"Replaced by a newer letter"*.
+- **Downloads** — PDF (to print), Word (for small edits), or **ZIP** of everything (three folders).
+- **Email** — *Email N letters to volunteers* sends each their personal letter as a PDF (only ones not sent yet; *Email again* for one person).
+- **Faculty approval** — a Faculty account can **Approve** letters; *"Digitally approved by <name>, Faculty Advisor, on <date>"* then appears on the PDF/Word and the QR page. Re-issued letters need approving again.
+- **Verify** — the QR opens `/verify/<reference>`: **genuine** (with event, dates and names), **replaced**, or **not found**.
 
-### Issuing — Dashboard → **Letters** (on each event)
-- **Issue all letters**: personal letters for every approved volunteer who doesn't have one yet, plus fresh team and section letters.
-- Or issue / re-issue one at a time. **Re-issuing** makes a new letter; the old QR code then says *"Replaced by a newer letter"*.
-- Download each as **PDF** (to print) or **Word** (if a faculty member asks for a small change).
-- Upload each team coordinator's **signature** here; the President's and Faculty Advisor's signatures go in **Settings**.
-- Issuing a personal letter moves the volunteer to **Letter issued**; they can then download it from **Check status**.
-
-Coordinators (their events) and faculty can open the Letters page and download, but only admins issue.
-
-### Downloading, emailing and exporting (Letters page → "Download everything")
-- **All letters (PDF, ZIP)** / **(Word, ZIP)** — every current letter in three folders: Personal, Team, Section-wise.
-- **Volunteer list (Excel)** — sheets *Volunteers* (one row each, with contacts, dates, status, letter no.), *Days* (one row per day) and *Summary* (per team). **CSV** for Google Sheets.
-- **Email N letters to volunteers** — sends each volunteer their personal letter as a PDF attachment (only the ones not sent yet; **Email again** for one person). Needs the Gmail settings in section 3.5. Gmail allows about 500 emails a day.
-
-### Faculty Advisor digital approval (optional)
-Give a Faculty Advisor a **Faculty** account (Staff page). On an event's Letters page they can **Approve** one
-letter or **Approve all**. The approval line — *"Digitally approved by <name>, Faculty Advisor, on <date>"* —
-then appears on the PDF / Word file and on the QR check page. Faculty can't change anything else.
-Re-issuing a letter creates a new one that needs approving again.
-
-### Checking a letter — `/verify`
-Scanning the QR opens `/verify/<reference>`, which shows **"This letter is genuine"** with the event, dates and
-names (never roll numbers, phones or emails), **"Replaced by a newer letter"**, or **"Not found"**.
-
-> **Important for QR codes:** set `NEXT_PUBLIC_SITE_URL` to the real website address (e.g. `https://ishrae-gvpce.vercel.app`)
-> **before** issuing letters — the QR code points there. Letters issued while it said `localhost` must be re-issued.
-
-### Who can download a letter
-Staff who can see that event, and the volunteer for **their own** personal letter (the link on their status
-page carries their roll number + reference number). Team and section letters are staff-only.
-
-## 6. Using the staff area (`/admin`)
+## 10. The staff area
 
 | Page | Who | What it does |
 |---|---|---|
-| **Dashboard** | everyone | Each event with Pending / Verified / Approved / Rejected counts, and a **Review submissions** button. Coordinators only see events they're assigned to. |
-| **Review submissions** | coordinators, admins (faculty read-only) | Filter by status / team / date, search by name, roll no. or reference. **Verify** (one tap, or tick several → *Verify selected*), **Reject** with a reason the volunteer will see, **Undo**, **Edit** (including changing a day from ½ to 1 by hand), **View certificate**. Orange **warnings** flag dates outside the work period, overlapping times, and missing Faculty Advisor / HOD names. Admins also get **Approve** / *Approve selected* (final approval). |
-| **Events** | admin | Create / edit events: dates, **volunteer work period**, submission window, poster, **teams** (with the coordinator name + title printed as "FROM" on team letters), **sessions**, and which **coordinators** look after it. |
-| **Branches & advisors** | admin | Branch codes + HOD names, and Year + Section → Faculty Advisor. The volunteer form only offers sections listed here. |
-| **Staff** | admin | Add admins / coordinators / faculty with a temporary password, change roles, reset passwords, remove people. |
-| **Letter templates** | admin | Wording of personal / team / section letters, default or per event, with live preview. |
-| **Activity log** | admin | Who verified / rejected / approved / edited / issued / emailed what, and when. Filter by area, search by name or words. |
-| **Settings** | admin | Chapter Faculty Advisor (team letters go TO them), which HOD is CC'd on team letters, the President (signs section letters), signature images, and the roll-number rule (with a live tester). |
-| **My account** | everyone | Change your own password. |
+| **Dashboard** | everyone | Each event with Pending / Verified / Approved / Rejected counts; **Review submissions** and **Letters** buttons. Coordinators only see their events. |
+| **Review submissions** | coordinators, admins (faculty read-only) | Filters (status / team / date), search, **Verify** / *Verify selected*, **Reject** with reason, **Undo**, **Edit** (incl. ½ ↔ 1 day), **View certificate**, warnings. Admins: **Approve** / *Approve selected*. |
+| **Letters** (per event) | admins issue; coordinators & faculty download | Issue / re-issue, PDF & Word, ZIP, email, Excel/CSV, team signatures, faculty approval |
+| **Events** | admin | Create / edit events, work period, submission window, poster, teams, sessions, coordinators |
+| **Letter templates** | admin | Wording of all three letters, default or per event |
+| **Branches & advisors** | admin | Branch codes + HODs; Year + Section → Faculty Advisor |
+| **Staff** | admin | Add / change / reset password / remove admins, coordinators, faculty |
+| **Settings** | admin | Chapter Faculty Advisor, CC HOD, President, signatures, roll-number rule |
+| **Activity log** | admin | Who did what, when — filter and search |
+| **My account** | everyone | Change your own password |
 
-**Handing over to next year's team:** add the new office bearers as admins on the Staff page, then they can remove the old accounts. You can't remove your own admin access, so the site always has at least one admin.
+## 11. Security and privacy
 
-### Who can see what (security)
-The rules live inside the database (Row Level Security in `0001_init.sql`), so they apply even if someone finds the public key:
+- **Public pages never show roll numbers, phone numbers or emails** — only counts, and names + teams on the optional volunteer wall.
+- The rules live **inside the database** (Row Level Security), so they hold even if someone finds the public key:
+  public visitors can't read submissions at all; coordinators see only their events; faculty read only;
+  **only admins give final approval**, and approved entries are locked for coordinators;
+  "Verified by" / "Approved by" are recorded automatically and can't be faked.
+- Volunteers have no accounts; they reach their own data with **roll number + reference number**.
+- Certificates and signatures are in **private** storage; staff get 2-minute links.
+- **Rate limits** stop scripts from flooding the form or guessing reference numbers (generous enough for a whole class on college Wi-Fi).
+- Exports protect against spreadsheet "formula" tricks. Every important staff action is in the **activity log**.
 
-- **Public visitors:** events, teams, sessions, branches, volunteer *counts*. Never roll numbers, phones or emails.
-- **Coordinators:** submissions of the events they are assigned to. They can verify, reject and edit — but
-  **only admins can give final approval**, and once approved only admins can change an entry
-  (`0003_review_rules.sql`). "Verified by" / "Approved by" are recorded automatically and can't be faked.
-- **Faculty:** can read everything, change nothing.
-- **Admins:** everything.
-
-## 7. Where things are (project map)
+## 12. Where things are in the code
 
 ```
 supabase/
-  migrations/         Database tables + security rules (run in order)
-  seed.sql            Sample data for testing
+  migrations/              Database tables + security rules (run in order, see 3.2)
+  seed.sql                 Sample data for trying things out
 public/
-  gvp-logo.png        College logo (header, browser tab icon)
-  gvp-banner.png      College letterhead banner (Home page, and later the letters)
+  gvp-logo.png             College logo (header)
+  gvp-banner.png           Letterhead banner (Home page and every letter)
 src/
-  app/                One folder = one web page
-    page.tsx            Home page            →  /
-    events/page.tsx     Events list (tabs)   →  /events
-    events/[slug]/      One event's page     →  /events/iot-in-modern-ac-2026
-    verify/             Letter QR check      (Phase 5)
-    login/              Staff login
-    admin/              Staff area: dashboard, events, branches, staff, settings, account
-    admin/review/       Coordinator review screen + edit a submission
-    check-status/       Volunteer status page + "edit my submission"
-    admin/letters/      Letter templates editor + each event's Letters page
-    letters/[ref]/[format]/  Download a letter as PDF or Word
-    admin/letters/[eventId]/zip/  ZIP of all an event's letters
-    admin/export/[eventId]/       Excel / CSV export
-    admin/activity/      Activity log
-    verify/             Public letter check (QR code target)
-    layout.tsx          Header + footer around every page
-    globals.css         THEME COLOURS live here
-  components/         Re-usable pieces (header, footer, event card, buttons, badges, form fields)
-  proxy.ts            Runs before staff pages: refreshes the login, sends visitors to /login
+  app/                     One folder = one page (the address follows the folder name)
+    page.tsx               Home  →  /
+    events/                Events list, event page, submit form, volunteer wall
+    check-status/          Volunteer status page + "edit my submission"
+    verify/                Public letter check (QR target)
+    letters/[ref]/[format]/  Download one letter as PDF or Word
+    login/                 Staff login
+    admin/                 Staff area: dashboard, events, review, letters (+ ZIP), export,
+                           branches, staff, settings, activity, account
+    layout.tsx             Header + footer around every page
+    globals.css            THEME COLOURS
+  components/              Re-usable pieces: header, footer, event card, badges, form fields, letter view
+  proxy.ts                 Runs before staff pages: keeps the login fresh, sends visitors to /login
   lib/
-    site.ts             Chapter name, tagline, "About" text  ← edit text here
-    types.ts            The shape of our data (event, team, session)
-    defaults.ts         Default teams and sessions for new events
-    events.ts           Functions that fetch events (database, or sample data in demo mode)
-    sample-data.ts      Made-up events used in demo mode
-    attendance.ts       Day counting (½ / 1), overlaps, date formats for letters
-    submission.ts       All volunteer form checks (used by phone AND server)
-    submissions.ts      Submission shape + coordinator warnings
-    submissions-db.ts   Loading submissions (staff, and volunteer lookup by roll + ref)
-    volunteer-save.ts   Shared bits of "submit" and "edit": certificate, email
-    letters/            Letters: types, templates + placeholders, builders, PDF, Word, QR, issuing
-    letters/personal.ts Wording of the personal On-Duty letter
-    email.ts            Sends email through Gmail
-    reference-no.ts     Makes reference numbers like ISH26-7KQ3PX
-    auth.ts             "Who is logged in?" + requireStaff() / requireAdmin()
-    activity.ts         Writes to the activity log
-    db-mappers.ts       Converts database rows into the types above
-    supabase/           Connections to Supabase (normal, and secret-key "admin" one)
-    format.ts           Date and time formatting (Indian format, IST)
+    site.ts                Chapter name, tagline, About text   ← edit text here
+    defaults.ts            Default teams and sessions for new events
+    attendance.ts          Day counting (½ / 1), overlaps, date formats
+    submission.ts          All volunteer form checks (phone AND server)
+    submissions*.ts        Loading submissions; coordinator warnings
+    letters/               Letter wording (templates), builders, PDF, Word, QR, issuing, files
+    email.ts               Sends email through Gmail
+    rate-limit.ts          "Too many attempts" protection
+    auth.ts                Who is logged in; requireStaff() / requireAdmin()
+    activity.ts            Writes the activity log
+    supabase/              Connections to Supabase (normal, and secret-key "admin" one)
 ```
 
-### Common small changes
+**Common small changes**
+- Chapter name / About text → `src/lib/site.ts`
+- Colours → `src/app/globals.css` (`navy` = dark blue, `ice` = sky blue, `flame` = light orange)
+- Logo / banner → replace `public/gvp-logo.png` / `public/gvp-banner.png` (same names)
+- Default teams or session times → `src/lib/defaults.ts`
+- Letter wording → no code: Admin → **Letter templates**
 
-- **Change the chapter name or About text** → `src/lib/site.ts`
-- **Change a theme colour** → `src/app/globals.css` (the `@theme` block). `navy` = dark blue, `ice` = sky blue, `flame` = light orange.
-- **Replace the logo or banner** → put your new file at `public/gvp-logo.png` or `public/gvp-banner.png` (same name).
-- **Change default teams or session timings** → `src/lib/defaults.ts`
+## 13. Troubleshooting
 
-## 8. How the event logic works
+| Problem | Fix |
+|---|---|
+| Orange "Demo mode" bar won't go away | Check `.env.local` (or Vercel's Environment Variables) has the three Supabase values, then restart `npm run dev` (or Redeploy on Vercel). |
+| "Your account doesn't have access yet" | An admin must give the account a role on the **Staff** page (or the SQL in 3.4 for the first admin). |
+| Forgot a staff password | Another admin: **Staff → Set new password**. |
+| Site can't load events / data | The free Supabase project may be **paused** — Supabase dashboard → **Restore project**. |
+| Volunteers don't get emails | Check `SMTP_USER` / `SMTP_PASS` (an **App Password**, not the normal Gmail password). Check the Gmail account's *Sent* folder. |
+| QR code opens `localhost` | `NEXT_PUBLIC_SITE_URL` was wrong when the letter was issued. Fix it, **Redeploy**, then **Re-issue** the letters. |
+| Letter shows `[Faculty Advisor's name]` | Fill in **Branches & advisors**, then re-issue. |
+| A volunteer's section isn't in the list | Add it in **Branches & advisors**. |
+| "Too many attempts from your network" | Wait a few minutes (limits reset each hour). |
+| "This event already has volunteer submissions, so it can't be deleted" | Set its status to **Closed** instead. |
+| `npm run build` fails | Read the first red error; it names the file and line. Undo your last change if unsure. |
 
-- **Status** (Upcoming / Ongoing / Completed / Closed) is chosen by an admin. "Closed" events appear under the *Completed* tab and accept no more submissions.
-- **Submission window**: the "Submit volunteer attendance" button only appears between the event's *opens at* and *closes at* times (India time).
-- **Volunteer work period**: volunteers also work on preparation days, so the dates they enter are checked against this period, not the event dates.
-- **Day counting** (used on letters): Morning = 0.5, Afternoon = 0.5, Full Day = 1. Custom times: under 4 hours = 0.5, 4 hours or more = 1. A coordinator can change it by hand.
-- **Privacy**: public pages only show *counts* of volunteers (and, later, names + teams on the optional Volunteer Wall). Roll numbers, phone numbers and emails are never shown publicly.
+## 14. Handing over to next year's team
 
-## 9. Saving your work and merging into `main`
+1. Add the new office bearers on **Staff** as **Admin** (and new coordinators).
+2. Give them access to: the **GitHub** repository (Settings → Collaborators), the **Supabase** project (Organization → Members), the **Vercel** project (Settings → Members / or transfer), and the **club Gmail** account.
+3. The new admins remove the old accounts. (Nobody can remove their own admin access, so there's always at least one.)
+4. Update **Settings** (President's name, signatures) and **Branches & advisors** for the new academic year.
 
-Work happens on a separate **branch** so that `main` always stays working. After a phase is checked and you're happy with it, merge it into `main`:
+## 15. Saving changes with Git
 
-**Option A — on the GitHub website (easiest):**
-1. Open https://github.com/saineelam132-art/sp-attendance
-2. GitHub shows a yellow bar *"claude/… had recent pushes"* → click **Compare & pull request**. (Or go to **Pull requests → New pull request**, set *base* = `main`, *compare* = the phase branch.)
-3. Check the changes, click **Create pull request**, then **Merge pull request** → **Confirm merge**.
+Work on a separate **branch** and merge into `main` when it's checked — Vercel publishes `main`.
 
-**Option B — from a terminal:**
+**On the GitHub website (easiest):** open the repository → **Compare & pull request** (or **Pull requests → New**,
+base `main` ← your branch) → **Create pull request** → **Merge pull request** → **Confirm merge**.
+
+**From a terminal:**
 
 ```bash
 git checkout main
@@ -331,9 +383,3 @@ git merge origin/claude/affectionate-volta-k251lp
 ```bash
 git push
 ```
-
-## 10. Coming next
-
-| Phase | What |
-|---|---|
-| 7 | Final polish (accessibility, mobile pass, volunteer wall), full deployment guide (Vercel) |

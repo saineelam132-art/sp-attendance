@@ -37,7 +37,8 @@ export function LetterView({ doc, qrDataUrl }: { doc: LetterDoc; qrDataUrl?: str
         </p>
       ))}
 
-      <div className="mt-3 overflow-x-auto">
+      {/* tabIndex lets keyboard users scroll the table sideways on small screens */}
+      <div className="mt-3 overflow-x-auto" tabIndex={0} role="region" aria-label="Table of dates">
         <table className="w-full min-w-[420px] border-collapse text-left text-[12px] sm:text-[13px]">
           <colgroup>
             {doc.table.columns.map((c) => (

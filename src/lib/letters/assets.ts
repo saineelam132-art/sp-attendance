@@ -29,8 +29,19 @@ export function verifyUrlFor(referenceNo: string): string {
 
 let bannerCache: Buffer | null = null;
 
+/** The banner image: from the project files, or (backup) downloaded from our own website. */
+async function loadBanner(): Promise<Buffer> {
+  try {
+    return await readFile(path.join(process.cwd(), "public", "gvp-banner.png"));
+  } catch {
+    const res = await fetch(`${siteUrl()}/gvp-banner.png`);
+    if (!res.ok) throw new Error("Could not load the letterhead banner (public/gvp-banner.png).");
+    return Buffer.from(await res.arrayBuffer());
+  }
+}
+
 export async function loadLetterAssets(doc: LetterDoc): Promise<LetterAssets> {
-  bannerCache ??= await readFile(path.join(process.cwd(), "public", "gvp-banner.png"));
+  bannerCache ??= await loadBanner();
   const verifyUrl = verifyUrlFor(doc.referenceNo);
   const qr = await QRCode.toBuffer(verifyUrl, { type: "png", width: 300, margin: 1, errorCorrectionLevel: "M" });
 

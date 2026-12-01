@@ -11,6 +11,7 @@
  * The roll number can't be changed here (it's how we find the submission).
  */
 import { getEventById } from "@/lib/events";
+import { allowRequest, TOO_MANY } from "@/lib/rate-limit";
 import { getFormReferenceData } from "@/lib/reference-data";
 import { validateSubmission } from "@/lib/submission";
 import { findSubmissionForVolunteer } from "@/lib/submissions-db";
@@ -21,6 +22,7 @@ import type { SubmitResult } from "../events/[slug]/submit/actions";
 export async function updateMySubmission(_prev: SubmitResult, formData: FormData): Promise<SubmitResult> {
   const text = (k: string) => String(formData.get(k) ?? "");
 
+  if (!(await allowRequest("edit", 60, 3600))) return { ok: false, message: TOO_MANY };
   const existing = await findSubmissionForVolunteer(text("originalRollNo"), text("referenceNo"));
   if (!existing) return { ok: false, message: "We couldn't find your submission. Check your roll number and reference number." };
   if (existing.status !== "pending" && existing.status !== "rejected") {
