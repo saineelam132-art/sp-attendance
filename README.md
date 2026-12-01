@@ -336,5 +336,4 @@ git push
 
 | Phase | What |
 |---|---|
-| 5 | Letter templates, PDF/Word, QR verification |
-| 7 | Polish, activity log, full deployment guide (Vercel) |
+| 7 | Final polish (accessibility, mobile pass, volunteer wall), full deployment guide (Vercel) |
