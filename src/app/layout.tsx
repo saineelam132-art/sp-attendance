@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SITE } from "@/lib/site";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import "./globals.css";
 
 /**
@@ -36,6 +37,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        {!isSupabaseConfigured && (
+          <p className="bg-flame-100 px-4 py-2 text-center text-sm text-flame-800">
+            <strong>Demo mode:</strong> showing sample events. Connect the database (see README) to go live.
+          </p>
+        )}
         <SiteHeader />
         <main id="main" className="flex-1">
           {children}

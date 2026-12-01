@@ -2,12 +2,12 @@ import { DEFAULT_SESSIONS, DEFAULT_TEAM_NAMES } from "./defaults";
 import type { ClubEvent, Team } from "./types";
 
 /**
- * SAMPLE DATA — Phase 1 only.
+ * SAMPLE DATA — used only in DEMO MODE.
  *
- * Until the database is connected (Phase 2), the website shows these
- * made-up events. Only the IoT workshop is based on a real event; the rest
- * are examples. This file will be replaced by Supabase queries, so nothing
- * else in the app needs to change.
+ * If the Supabase keys are not set in .env.local, the public pages show
+ * these made-up events so you can still run and look at the website.
+ * Once the database is connected, the real events are shown instead.
+ * (supabase/seed.sql loads the same events into the database.)
  */
 
 /** Helper: builds the three default teams with the given volunteer counts. */
@@ -15,6 +15,8 @@ function defaultTeams(prefix: string, counts: [number, number, number]): Team[] 
   return DEFAULT_TEAM_NAMES.map((name, i) => ({
     id: `${prefix}-team-${i + 1}`,
     name,
+    coordinatorName: "",
+    coordinatorTitle: "",
     volunteerCount: counts[i],
   }));
 }

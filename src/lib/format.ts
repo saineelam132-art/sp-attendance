@@ -71,3 +71,17 @@ export function dayAndMonth(day: string): { day: string; month: string } {
     month: d.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" }),
   };
 }
+
+/* ---------- For date-time boxes in admin forms (always India time) ---------- */
+
+/** ISO date-time → "2026-10-31T09:00" for an <input type="datetime-local">, in IST. */
+export function toIstInputValue(iso: string): string {
+  // Shift by +5:30 and read the UTC parts — gives the India wall-clock time.
+  const ist = new Date(new Date(iso).getTime() + 330 * 60 * 1000);
+  return ist.toISOString().slice(0, 16);
+}
+
+/** "2026-10-31T09:00" typed in a form (India time) → ISO with +05:30. */
+export function fromIstInputValue(local: string): string {
+  return `${local}:00+05:30`;
+}
